@@ -197,3 +197,5 @@ Mở bằng Android Studio và chạy cấu hình `app`. Không cần khóa MapT
 ## Tác giả
 
 Phan Kim Phụng
+
+Bản quyền © 2026 Phan Kim Phụng. Bảo lưu mọi quyền (xem [LICENSE](LICENSE)). GitHub: https://github.com/PhungP

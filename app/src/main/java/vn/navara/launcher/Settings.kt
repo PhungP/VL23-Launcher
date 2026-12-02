@@ -835,6 +835,7 @@ fun SettingsScreen(
                 if (sec == 6) Group("Giới thiệu") {
                     line("Ứng dụng") { Text(APP_NAME, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                     line("Nhà phát triển") { Text(DEV_NAME, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                    line("Bản quyền") { Text(DEV_COPYRIGHT, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                     line("Trang ứng dụng trên GitHub", REPO_URL) {
                         Btn("Mở link") { open(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
                     }

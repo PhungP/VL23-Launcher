@@ -6,6 +6,7 @@ import java.net.URL
 // Thông tin nhà phát triển và địa chỉ dự án (dùng cho mục Giới thiệu và cập nhật trực tuyến)
 const val APP_NAME = "VL23 Launcher"
 const val DEV_NAME = "Phan Kim Phụng"
+const val DEV_COPYRIGHT = "© 2026 Phan Kim Phụng. All rights reserved."
 const val REPO_OWNER = "PhungP"
 const val REPO_NAME = "VL23-Launcher"
 const val REPO_URL = "https://github.com/$REPO_OWNER/$REPO_NAME"
