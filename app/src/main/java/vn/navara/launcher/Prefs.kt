@@ -50,7 +50,7 @@ data class UiPrefs(
     val pageOrder: String = "home,map,music,telemetry,apps",  // thứ tự các trang khi vuốt
     val obdTiles: String = "",         // thông số hiển thị ở trang theo dõi OBD: rỗng = mặc định, "-" = không hiện gì, hoặc danh sách khoá
     val loadSource: Int = 0,            // nguồn thanh engine load: 0 tự động, 1 tính toán, 2 chân ga, 3 mô-men
-    val mapEngine: Int = 0,             // công cụ bản đồ: 0 MapLibre + MapTiler (cần khoá), 1 OSM đơn giản, 3 MapLibre + Goong (cần khoá); số 2 (Google Maps) đã bỏ
+    val mapEngine: Int = 0,             // công cụ bản đồ: 0 MapLibre + MapTiler (cần khoá), 1 OSM đơn giản, 2 Google Maps (cần khoá), 3 MapLibre + Goong (cần khoá)
     val mapTilerKey: String = "",       // khoá API MapTiler nhập trong Cài đặt (nếu trống dùng khoá khai báo lúc build)
     val gearTrim: Int = 2,              // hiệu chỉnh cấp số: 0..4 = -6%, -3%, 0, +3%, +6%
     val mapMarker: Int = 1,             // biểu tượng xe trên bản đồ: 0 xe bán tải, 1 tam giác (mặc định)
@@ -67,6 +67,8 @@ data class UiPrefs(
     val homeLine: Int = 0,              // màu viền các hộp ở trang 1
     val homeGear: Int = 0,              // màu số cấp ở trang 1
     val carPhoto: Int = 0,              // ảnh đang chọn trong danh sách ảnh của hồ sơ xe
+    val googleKey: String = "",         // khoá API Google Maps (Maps JavaScript API) do người dùng nhập
+    val mapTraffic: Boolean = true,     // hiện lớp giao thông trên bản đồ Google
     val goongMapKey: String = "",       // khoá Maptiles của Goong (vẽ bản đồ) do người dùng nhập
     val goongApiKey: String = "",  // khoá API của Goong do người dùng nhập: tìm địa chỉ (Geocoding), và chỉ đường nếu bật goongRoute
     val goongRoute: Boolean = false,    // chỉ đường bằng Goong Direction (tắt = dùng OSRM, không tốn hạn mức Goong)
@@ -134,7 +136,7 @@ fun loadPrefs(c: Context): UiPrefs {
         mapHeadingUp = s.getBoolean("mapHeadingUp", d.mapHeadingUp),
         pageOrder = (s.getString("pageOrder", null) ?: d.pageOrder).let { if (it == "home,telemetry,apps,map,music" || it == "home,apps,map,music,telemetry") d.pageOrder else it },  // thứ tự mặc định cũ -> mặc định mới
         loadSource = s.getInt("loadSource", d.loadSource).coerceIn(0, 3),
-        mapEngine = s.getInt("mapEngine", d.mapEngine).let { if (it == 2) 0 else it.coerceIn(0, 3) },   // 2 = Google Maps đã bỏ từ 0.20, quy về MapLibre + MapTiler
+        mapEngine = s.getInt("mapEngine", d.mapEngine).coerceIn(0, 3),
         mapTilerKey = s.getString("mapTilerKey", d.mapTilerKey) ?: d.mapTilerKey,
         gearTrim = s.getInt("gearTrim", d.gearTrim).coerceIn(0, 4),
         obdTiles = s.getString("obdTiles", d.obdTiles) ?: d.obdTiles,
@@ -181,6 +183,8 @@ fun loadPrefs(c: Context): UiPrefs {
         homeLine = s.getInt("homeLine", d.homeLine).coerceIn(0, HOME_COLORS.size),
         homeGear = s.getInt("homeGear", d.homeGear).coerceIn(0, HOME_COLORS.size),
         goongMapKey = s.getString("goongMapKey", d.goongMapKey) ?: d.goongMapKey,
+        googleKey = s.getString("googleKey", d.googleKey) ?: d.googleKey,
+        mapTraffic = s.getBoolean("mapTraffic", d.mapTraffic),
         goongApiKey = s.getString("goongApiKey", d.goongApiKey) ?: d.goongApiKey,
         goongRoute = s.getBoolean("goongRoute", d.goongRoute),
         frameShape = s.getInt("frameShape", d.frameShape).coerceIn(0, 3),
@@ -202,7 +206,7 @@ fun savePrefs(c: Context, p: UiPrefs) {
         .putBoolean("trafficAlert", p.trafficAlert).putBoolean("alertSound", p.alertSound).putInt("mapStyle", p.mapStyle).putBoolean("mapHeadingUp", p.mapHeadingUp).putInt("mapMarker", p.mapMarker)
         .putString("pageOrder", p.pageOrder).putInt("loadSource", p.loadSource).putString("obdTiles", p.obdTiles)
         .putInt("mapEngine", p.mapEngine).putString("mapTilerKey", p.mapTilerKey).putInt("gearTrim", p.gearTrim)
-        .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)
+        .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("googleKey", p.googleKey).putBoolean("mapTraffic", p.mapTraffic).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)
         .putInt("carImg", p.carImg).putInt("carVer", p.carVer).putInt("gearMode", p.gearStyle).putString("homeTiles", p.homeTiles)
         .putInt("homeCount", p.homeCount).putString("hudHide", p.hudHide).putBoolean("hudSwitch", p.hudSwitch).putBoolean("aiFab", p.aiFab).putString("aiFabPages", p.aiFabPages).putInt("aiProvider", p.aiProvider).putString("aiCfg", p.aiCfg).putBoolean("aiFallback", p.aiFallback).putString("geminiKey", p.geminiKey).putString("geminiModel", p.geminiModel).putBoolean("geminiSpeak", p.geminiSpeak).putString("geminiPos", p.geminiPos).putInt("tileBorder", p.tileBorder).putInt("obdStyle", p.obdStyle).putInt("obdCols", p.obdCols).putInt("homeThick", p.homeThick).putInt("homeStyle", p.homeStyle)
         .putString("homeStyles", p.homeStyles).putString("homeSizes", p.homeSizes).putInt("screenMode", p.screenMode)

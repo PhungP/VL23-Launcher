@@ -701,9 +701,16 @@ fun SettingsScreen(
                 }
 
                 if (sec == 3) Group("Bản đồ") {
-                    // mapEngine giữ số cũ: 0 MapTiler, 1 OSM, 3 Goong (số 2 là Google Maps đã bỏ) nên danh sách chọn có 3 mục
-                    choice("Công cụ bản đồ", listOf("MapLibre + MapTiler", "OSM đơn giản", "MapLibre + Goong"), if (p.mapEngine == 3) 2 else p.mapEngine.coerceAtMost(1)) { onChange(p.copy(mapEngine = if (it == 2) 3 else it)) }
-                    if (p.mapEngine == 3) {
+                    choice("Công cụ bản đồ", listOf("MapLibre + MapTiler", "OSM đơn giản", "Google Maps", "MapLibre + Goong"), p.mapEngine) { onChange(p.copy(mapEngine = it)) }
+                    if (p.mapEngine == 2) {
+                        note(
+                            "Google Maps dùng khoá API của bạn (tạo tại console.cloud.google.com): bật \"Maps JavaScript API\" và thanh toán cho dự án. " +
+                                "Khoá phải để không giới hạn hoặc giới hạn theo \"Websites\" với https://localhost/* (khoá giới hạn \"Android apps\" không dùng được cho bản đồ này). " +
+                                "Mỗi lần mở bản đồ tính một lượt tải theo bảng giá của Google. Khoá chỉ lưu trên máy bạn."
+                        )
+                        full { bg -> Line(bg, "Khoá API Google Maps") { Box(Modifier.width(300.dp)) { KeyField(p.googleKey, "Dán khoá API Google Maps vào đây") { onChange(p.copy(googleKey = it)) } } } }
+                        tg("Hiện lớp giao thông", p.mapTraffic) { onChange(p.copy(mapTraffic = it)) }
+                    } else if (p.mapEngine == 3) {
                         note(
                             "Bản đồ Goong dùng \"Maptiles Key\" (tạo tại account.goong.io/keys). Khoá này khác với \"API Key\" ở mục Goong bên dưới. " +
                                 "Khoá chỉ lưu trên máy bạn."
@@ -724,7 +731,7 @@ fun SettingsScreen(
                         "Streets: nhiều đường và địa điểm. OpenStreetMap: giống bản đồ OSM chuẩn (chỉ có bản sáng, chế độ tối dùng Streets)."
                     ) { onChange(p.copy(mapTheme = it)) }
                     }
-                    if (p.mapEngine != 1) {
+                    if (p.mapEngine != 1 && p.mapEngine != 2) {
                         note(
                             "Tìm địa chỉ bằng Goong (dùng được với cả MapTiler và Goong): dán \"API Key\" của Goong, loại khoá dành cho dịch vụ, không phải Maptiles Key. " +
                                 "Mỗi lần bấm Tìm tốn một lượt gọi Geocoding, câu đã tìm rồi được nhớ lại nên không tốn thêm. Để trống thì tìm bằng Nominatim."
@@ -738,7 +745,7 @@ fun SettingsScreen(
                     choice("Màu bản đồ", listOf("Theo giao diện", "Sáng", "Tối"), p.mapStyle) { onChange(p.copy(mapStyle = it)) }
                     tg("Đọc chỉ dẫn dẫn đường bằng giọng nói", p.navVoice) { onChange(p.copy(navVoice = it)) }
                     note(
-                        "Dẫn đường: chạm nút mũi tên ở cạnh phải trang Bản đồ, nhập điểm đến rồi chọn. Cần mạng và bản đồ MapLibre (MapTiler hoặc Goong). " +
+                        "Dẫn đường: chạm nút mũi tên ở cạnh phải trang Bản đồ, nhập điểm đến rồi chọn. Cần mạng và bản đồ MapLibre (MapTiler hoặc Goong) hoặc Google Maps. " +
                             "Giọng nói dùng bộ đọc tiếng Việt của máy (cần cài sẵn dữ liệu giọng tiếng Việt)."
                     )
                 }

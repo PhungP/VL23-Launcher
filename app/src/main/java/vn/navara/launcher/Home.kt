@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package vn.navara.launcher
 
 import androidx.compose.animation.animateColorAsState
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -275,9 +277,9 @@ private fun NowPlayingChip(media: MediaInfo, onGrant: () -> Unit, nav: Nav, modi
                 !media.hasAccess -> Text("Chạm để cấp quyền đọc nhạc", color = t.hInk, fontSize = 14.sp, maxLines = 2)
                 media.title.isEmpty() -> Text("Chưa có nhạc đang phát", color = t.hMuted, fontSize = 15.sp, maxLines = 1)
                 else -> {
-                    Text(media.title, color = t.hInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(media.title, color = t.hInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
                     val sub = listOf(media.artist, media.album).filter { it.isNotEmpty() }.joinToString(" • ")
-                    if (sub.isNotEmpty()) Text(sub, color = t.hMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (sub.isNotEmpty()) Text(sub, color = t.hMuted, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
                 }
             }
         }

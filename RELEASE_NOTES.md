@@ -1,3 +1,8 @@
+### 0.31
+- **Tên bài hát chạy chữ ở trang 1:** tên bài, nghệ sĩ và album dài giờ tự chạy chữ thay vì bị cắt bằng "…".
+- **Bản đồ Google Maps:** thêm lại lựa chọn Cài đặt > Bản đồ > Công cụ bản đồ > Google Maps, người dùng tự nhập khoá API (Maps JavaScript API), có lớp giao thông và dùng được dẫn đường. Chưa có khoá thì tạm dùng bản đồ OSM đơn giản.
+- Kiểm tra: build và 110 unit test đạt. Chưa thử với khoá Google thật, chưa thử trên xe.
+
 ### 0.30
 **Cập nhật lớn: độ tin cậy dữ liệu xe, cảnh báo, chẩn đoán OBD và hồ sơ xe.**
 

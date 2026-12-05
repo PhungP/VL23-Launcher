@@ -560,9 +560,9 @@ private fun MiniNowPlaying(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
                 !media.hasAccess -> Text("Chạm để cấp quyền đọc nhạc đang phát", color = Ink, fontSize = 16.sp, maxLines = 2)
                 media.title.isEmpty() -> Text("Chưa có nhạc đang phát", color = Muted, fontSize = 17.sp)
                 else -> {
-                    Text(media.title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (media.artist.isNotEmpty()) Text(media.artist, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (media.album.isNotEmpty()) Text(media.album, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(media.title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
+                    if (media.artist.isNotEmpty()) Text(media.artist, color = Muted, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
+                    if (media.album.isNotEmpty()) Text(media.album, color = Muted, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
                 }
             }
         }
@@ -912,10 +912,13 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
     Box(Modifier.fillMaxSize()) {
             val mapKey = t.p.mapTilerKey.ifBlank { BuildConfig.MAPTILER_KEY }.trim()
             val goongMapKey = t.p.goongMapKey.trim()
+            val gKey = t.p.googleKey.trim()
             val goongApiKey = t.p.goongApiKey.trim()
             // Có khoá API Goong thì tìm địa chỉ bằng Goong Geocoding (với mọi công cụ bản đồ); chỉ đường bằng Goong khi bật, không thì OSRM
             LaunchedEffect(goongApiKey, t.p.goongRoute) { Navigator.configure(goongApiKey, t.p.goongRoute) }
-            if (t.p.mapEngine == 0 && mapKey.isNotBlank()) {
+            if (t.p.mapEngine == 2 && gKey.isNotBlank()) {
+                GoogleMapPane(Modifier.fillMaxSize(), l, mapDark, zoom, hu, t.p.mapTilt, gKey, t.p.mapTraffic)
+            } else if (t.p.mapEngine == 0 && mapKey.isNotBlank()) {
                 MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, mapKey, t.p.mapTheme, t.p.mapTilt, false, free, recenter, zcmd) { zoom = it }
             } else if (t.p.mapEngine == 3 && goongMapKey.isNotBlank()) {
                 MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, goongMapKey, t.p.mapTheme, t.p.mapTilt, true, free, recenter, zcmd) { zoom = it }
@@ -924,7 +927,8 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                 if (t.p.mapEngine != 1) {
                     MapChip(ovBg, Modifier.align(Alignment.BottomCenter).padding(bottom = dockH + 10.dp)) {
                         Text(
-                            if (t.p.mapEngine == 3) "Chưa có khoá Maptiles của Goong (vào Cài đặt) – đang dùng bản đồ OSM đơn giản"
+                            if (t.p.mapEngine == 2) "Chưa có khoá Google Maps (vào Cài đặt) – đang dùng bản đồ OSM đơn giản"
+                            else if (t.p.mapEngine == 3) "Chưa có khoá Maptiles của Goong (vào Cài đặt) – đang dùng bản đồ OSM đơn giản"
                             else "Chưa có khoá MapTiler (vào Cài đặt) – đang dùng bản đồ OSM đơn giản",
                             color = ovInk, fontSize = 15.sp
                         )
@@ -932,8 +936,8 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                 }
             }
             Box(Modifier.fillMaxSize().padding(bottom = dockH)) {
-            // Dẫn đường chỉ có trên bản đồ MapLibre (cần vẽ tuyến lên bản đồ vector)
-            val naviOk = (t.p.mapEngine == 0 && mapKey.isNotBlank()) || (t.p.mapEngine == 3 && goongMapKey.isNotBlank())
+            // Dẫn đường chỉ có trên bản đồ MapLibre và Google (cần vẽ tuyến lên bản đồ vector)
+            val naviOk = (t.p.mapEngine == 0 && mapKey.isNotBlank()) || (t.p.mapEngine == 2 && gKey.isNotBlank()) || (t.p.mapEngine == 3 && goongMapKey.isNotBlank())
             // Nút zoom to. Bản đồ đang khoá thì không nhận chạm/kéo nên vuốt đổi trang không bị nhầm; mở khoá (nút ổ khoá phía trên) để kéo và zoom bằng tay
             Column(Modifier.align(Alignment.CenterEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (naviOk) {
