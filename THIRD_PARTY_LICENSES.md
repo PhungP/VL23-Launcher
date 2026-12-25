@@ -46,5 +46,5 @@ provider's own terms, and API keys are supplied by the user where required.
 - Map data © OpenStreetMap contributors (ODbL, https://www.openstreetmap.org/copyright); OSM raster tiles, Nominatim, Overpass; OSRM routing
 - Map tiles © MapTiler (https://www.maptiler.com/copyright/); Goong (tiles, routing, geocoding)
 - Open-Meteo (weather)
-- Google Gemini / Google Maps, OpenRouter, NVIDIA API (optional, user-supplied keys)
+- Google Maps API (optional, user-supplied key)
 - ipwho.is, ipapi.co (approximate location)

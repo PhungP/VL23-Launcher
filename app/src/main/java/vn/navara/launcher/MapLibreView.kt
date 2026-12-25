@@ -101,7 +101,15 @@ fun MapLibrePane(
             }
         }
         lc?.addObserver(obs)
+        val mem = object : android.content.ComponentCallbacks2 {
+            override fun onConfigurationChanged(c: android.content.res.Configuration) {}
+            @Deprecated("API cũ")
+            override fun onLowMemory() { mapView.onLowMemory() }
+            override fun onTrimMemory(level: Int) { if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) mapView.onLowMemory() }
+        }
+        ctx.applicationContext.registerComponentCallbacks(mem)
         onDispose {
+            ctx.applicationContext.unregisterComponentCallbacks(mem)
             lc?.removeObserver(obs)
             mapView.onPause()
             mapView.onStop()
@@ -150,6 +158,7 @@ fun MapLibrePane(
         val m = map ?: return@LaunchedEffect
         styleReady = false
         m.setStyle(styleUrl) { style ->
+            if (!dark) boostLightRoads(style)
             if (!goong) tuneStyle(style, dark)   // tuneStyle dựa trên cấu trúc OpenMapTiles của MapTiler, không áp dụng cho style Goong
             // Tuyến dẫn đường: viền trắng bên dưới, nét xanh dương bên trên; điểm đến chấm xanh lá
             style.addSource(GeoJsonSource("route-src", EMPTY))
@@ -358,5 +367,29 @@ private fun tuneStyle(style: org.maplibre.android.maps.Style, dark: Boolean) {
         }
     } catch (e: Exception) {
         android.util.Log.d("MapLibreView", "tuneStyle: " + e.message)
+    }
+}
+
+// Bản đồ ban ngày: đường trắng trên nền sáng rất mờ. Làm sẫm viền đường và tô màu đường lớn để nhìn rõ khi có nắng
+private fun boostLightRoads(style: org.maplibre.android.maps.Style) {
+    try {
+        for (layer in style.layers) {
+            if (layer !is LineLayer) continue
+            val id = layer.id.lowercase()
+            val src = (layer.sourceLayer ?: "").lowercase()
+            val words = "$id $src"
+            if (listOf("road", "transportation", "highway", "street", "bridge").none { it in words }) continue
+            if (listOf("rail", "ferry", "aeroway", "tunnel", "path", "pedestrian", "track", "steps", "boundary", "water").any { it in id }) continue
+            val col = when {
+                "casing" in id || "outline" in id || id.endsWith("case") -> "#7D8694"
+                "motorway" in id || "highway" in id || "trunk" in id -> "#F08A24"
+                "primary" in id || "major" in id -> "#FFC53D"
+                "secondary" in id || "tertiary" in id -> "#FFE07A"
+                else -> null   // đường nhỏ giữ màu trắng, nổi lên nhờ viền sẫm
+            } ?: continue
+            layer.setProperties(PropertyFactory.lineColor(col), PropertyFactory.lineOpacity(1f))
+        }
+    } catch (e: Exception) {
+        android.util.Log.d("MapLibreView", "boostLightRoads: " + e.message)
     }
 }

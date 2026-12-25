@@ -150,6 +150,8 @@ object ObdManager {
         }
         return out.distinct()
     }
+    private const val ECU_TRIES = 10
+    private const val EMPTY_LIMIT = 30
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     private var source = 0
@@ -194,8 +196,21 @@ object ObdManager {
         if (protoChanged && source == 0) appCtx?.let { restart(it, source) }
     }
 
+    // Gọi khi dựng giao diện: đang chạy đúng nguồn rồi thì giữ nguyên kết nối, không ngắt nối lại
+    fun ensure(ctx: Context, src: Int) {
+        if (job?.isActive == true && source == src) return
+        restart(ctx, src)
+    }
+
+    // Socket đang nối dở: connect() chặn luồng, không huỷ được bằng coroutine nên phải đóng socket để nhả ra
+    @Volatile private var connecting: BluetoothSocket? = null
+
+    @Volatile private var generation = 0
+
     fun restart(ctx: Context, src: Int) {
+        generation++
         job?.cancel()
+        connecting?.let { runCatching { it.close() } }
         TorqueServer.stop()
         job = null
         source = src
@@ -280,7 +295,10 @@ object ObdManager {
                 }
                 // Dò giao thức có thể mất vài giây đến hơn 10 giây, nên chờ lâu và không ngắt kết nối
                 var ecu = false
+                var tries = 0
                 while (!ecu) {
+                    // Đường Bluetooth có thể chết mà không báo lỗi (chỉ hết giờ mãi): thử đủ lâu thì nối lại từ đầu
+                    if (++tries > ECU_TRIES) throw IOException("ECU không trả lời")
                     st("Đang kết nối ECU… (bật điện hoặc nổ máy)")
                     val r = soft(t, "0100", 15000)
                     ecu = r != null && r.replace(" ", "").contains("4100")
@@ -440,6 +458,8 @@ object ObdManager {
             } else {
                 empty++
                 if (empty >= 6) st("ECU chưa trả dữ liệu (bật điện hoặc nổ máy)")
+                // Adapter tự khởi động lại (sụt áp khi đề máy) hoặc kẹt: khởi tạo lại thay vì chờ mãi
+                if (empty >= EMPTY_LIMIT) throw IOException("không có dữ liệu, khởi tạo lại adapter")
                 delay(300)
             }
             n++
@@ -615,17 +635,32 @@ object ObdManager {
         return null
     }
 
+    // Socket nối hỏng PHẢI được đóng: bỏ sót sẽ cạn kênh RFCOMM của Android, sau đó không nối lại được cho tới khi khởi động lại máy
     @SuppressLint("MissingPermission")
     private fun openClassic(): Transport? {
         val ad = BluetoothAdapter.getDefaultAdapter() ?: return null
         if (!ad.isEnabled) return null
         val dev = ad.bondedDevices.firstOrNull { looksLikeObd(it.name) } ?: return null
-        return try {
-            ad.cancelDiscovery()
-            val s = dev.createRfcommSocketToServiceRecord(SPP)
-            s.connect()
-            SocketTransport(s)
-        } catch (e: Exception) { null }
+        runCatching { ad.cancelDiscovery() }
+        // Một số adapter ELM327 chỉ nhận kiểu "insecure": thử lần lượt
+        val makers = listOf({ dev.createRfcommSocketToServiceRecord(SPP) }, { dev.createInsecureRfcommSocketToServiceRecord(SPP) })
+        val gen = generation
+        for (make in makers) {
+            if (gen != generation) break   // đã yêu cầu nối lại trong lúc đang nối
+            var s: BluetoothSocket? = null
+            try {
+                s = make()
+                connecting = s
+                s.connect()
+                return SocketTransport(s)
+            } catch (e: Exception) {
+                Log.d("Obd", "classic: " + e.message)
+                runCatching { s?.close() }
+            } finally {
+                connecting = null
+            }
+        }
+        return null
     }
 
     @SuppressLint("MissingPermission")
@@ -639,12 +674,20 @@ object ObdManager {
                 if (looksLikeObd(r.scanRecord?.deviceName ?: r.device.name)) found.complete(r.device)
             }
         }
-        scanner.startScan(cb)
-        val dev = withTimeoutOrNull(10000) { found.await() }
-        scanner.stopScan(cb)
-        if (dev == null) return null
+        val dev = try {
+            scanner.startScan(cb)
+            withTimeoutOrNull(10000) { found.await() }
+        } finally {
+            runCatching { scanner.stopScan(cb) }
+        } ?: return null
         val t = BleTransport(ctx, dev)
-        return if (t.connect()) t else { t.close(); null }
+        var ok = false
+        try {
+            ok = t.connect()
+        } finally {
+            if (!ok) t.close()   // kể cả khi bị huỷ giữa chừng: không để sót kết nối GATT
+        }
+        return if (ok) t else null
     }
 }
 
@@ -677,12 +720,13 @@ class BleTransport(private val ctx: Context, private val dev: BluetoothDevice) :
     private var wr: BluetoothGattCharacteristic? = null
     private val ready = CompletableDeferred<Boolean>()
     private var pending: CompletableDeferred<String>? = null
+    @Volatile private var dead = false
     private val buf = StringBuilder()
 
     private val cb = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) g.discoverServices()
-            else { ready.complete(false); pending?.completeExceptionally(IOException("disconnected")) }
+            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { dead = true; ready.complete(false); pending?.completeExceptionally(IOException("disconnected")) }
         }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             for (sv in g.services) {
@@ -722,11 +766,12 @@ class BleTransport(private val ctx: Context, private val dev: BluetoothDevice) :
     }
 
     suspend fun connect(): Boolean {
-        gatt = dev.connectGatt(ctx, false, cb)
+        gatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE)
         return withTimeoutOrNull(8000) { ready.await() } == true
     }
 
     override suspend fun request(cmd: String, timeoutMs: Long): String {
+        if (dead) throw IOException("disconnected")
         val d = CompletableDeferred<String>()
         synchronized(buf) { buf.clear(); pending = d }
         val w = wr ?: throw IOException("no characteristic")

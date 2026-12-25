@@ -26,10 +26,10 @@ class ProfileIntegrationTest {
     }
 
     @Test fun switchingProfileAppliesNewVehicleAndKeepsUnrelatedSettings() {
-        val before = UiPrefs(vehicle = "nissan_navara_2023_vl", geminiKey = "SECRET", mapEngine = 3, trafficAlert = false, homeOffsets = "x")
+        val before = UiPrefs(vehicle = "nissan_navara_2023_vl", goongApiKey = "SECRET", mapEngine = 3, trafficAlert = false, homeOffsets = "x")
         val after = before.withVehicle(Vehicles.builtin.first { it.id.startsWith("honda") })
         assertTrue(after.vehicle.startsWith("honda")); assertEquals(1, after.screenMode)
-        assertEquals("SECRET", after.geminiKey); assertEquals(3, after.mapEngine); assertFalse(after.trafficAlert)
+        assertEquals("SECRET", after.goongApiKey); assertEquals(3, after.mapEngine); assertFalse(after.trafficAlert)
         assertEquals("", after.homeOffsets)   // bố cục ô của xe cũ không áp sang xe mới
     }
 

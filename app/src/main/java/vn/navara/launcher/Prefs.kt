@@ -81,15 +81,6 @@ data class UiPrefs(
     val homeLayout: Int = 0,            // bố cục trang 1 (bộ Đồng hồ xe): 0 bố cục mới (ảnh xe + 6 ô), 1 thể thao (đồng hồ vòng tua dạng cung)
     val hudHide: String = "",           // các ô HUD đã tắt, ngăn bằng dấu phẩy: time, music, load, speed, coolant, intake, volt, fuel, tpms
     val hudSwitch: Boolean = false,     // hiện ba nút [1] [2] [3] chuyển nhanh bộ HUD ở góc trang 1
-    val aiFab: Boolean = true,          // hiện nút AI nổi (cần có khoá API)
-    val aiFabPages: String = "home",    // các trang hiện nút AI, ngăn bằng dấu phẩy: home, map, music, telemetry, apps (mặc định chỉ trang 1)
-    val aiProvider: Int = 0,            // dịch vụ AI chính: 0 Gemini, 1 Groq, 2 OpenRouter, 5 tùy chỉnh (OpenAI tương thích), 6 Cloudflare, 7 NVIDIA
-    val aiCfg: String = "",             // khoá, mô hình, địa chỉ của các dịch vụ 1..5 dạng JSON (Gemini dùng geminiKey / geminiModel)
-    val aiFallback: Boolean = true,     // tự chuyển sang dịch vụ AI khác đã nhập khoá khi hết hạn mức, quá tải hoặc quá chậm
-    val geminiKey: String = "",         // khoá API Gemini (Google AI Studio) do người dùng nhập; trống = tắt nút Gemini
-    val geminiModel: String = "gemini-3.8-flash",   // tên mô hình Gemini (khi mô hình bị Google ngừng, app tự chọn Flash mới nhất)
-    val geminiSpeak: Boolean = true,    // đọc to câu trả lời của Gemini
-    val geminiPos: String = "",         // vị trí nút Gemini nổi sau khi kéo ("x,y" dp so với góc dưới trái)
     val tileBorder: Int = 2,            // độ dày viền ô thông số (trang 1 và trang OBD): 0 không viền, 1 mảnh, 2 vừa (như các bản trước), 3 dày, 4 rất dày
     val obdStyle: Int = 0,              // kiểu hiển thị thông số ở trang OBD: 0 thẻ (số và thanh nhỏ), 1..6 = số, kim, cung, thanh, số điện tử, đồ thị
     val obdCols: Int = 4,               // số cột thông số ở trang OBD (3..6)
@@ -114,6 +105,8 @@ fun loadPrefs(c: Context): UiPrefs {
         // Bản 0.3: biểu tượng xe mặc định là tam giác và bản đồ mặc định xoay theo hướng xe. Áp dụng một lần cho cả máy đã cài bản cũ.
         s.edit().putInt("mapMarker", 1).putBoolean("mapHeadingUp", true).putInt("ver", 2).apply()
     }
+    // Đã bỏ trợ lý AI: xoá khoá API còn lưu trên máy
+    if (s.contains("geminiKey") || s.contains("aiCfg")) s.edit().remove("geminiKey").remove("aiCfg").remove("geminiModel").remove("aiProvider").apply()
     val d = UiPrefs()
     return UiPrefs(
         dark = s.getBoolean("dark", d.dark),
@@ -148,16 +141,6 @@ fun loadPrefs(c: Context): UiPrefs {
         homeCount = s.getInt("homeCount", d.homeCount).coerceIn(2, 10),
         hudHide = s.getString("hudHide", d.hudHide) ?: d.hudHide,
         hudSwitch = s.getBoolean("hudSwitch", d.hudSwitch),
-        aiFab = s.getBoolean("aiFab", d.aiFab),
-        aiFabPages = s.getString("aiFabPages", d.aiFabPages) ?: d.aiFabPages,
-        aiProvider = aiNormId(s.getInt("aiProvider", d.aiProvider)),   // Mistral (3) và Cerebras (4) đã bỏ: về Gemini
-        aiCfg = s.getString("aiCfg", d.aiCfg) ?: d.aiCfg,
-        aiFallback = s.getBoolean("aiFallback", d.aiFallback),
-        geminiKey = s.getString("geminiKey", d.geminiKey) ?: d.geminiKey,
-        // "gemini-2.5-flash" là mặc định của bản 0.21, Google đã ngừng nên đổi sang mặc định mới
-        geminiModel = (s.getString("geminiModel", d.geminiModel) ?: d.geminiModel).let { if (it.isBlank() || it == "gemini-2.5-flash") d.geminiModel else it },
-        geminiSpeak = s.getBoolean("geminiSpeak", d.geminiSpeak),
-        geminiPos = s.getString("geminiPos", d.geminiPos) ?: d.geminiPos,
         tileBorder = s.getInt("tileBorder", d.tileBorder).coerceIn(0, 4),
         obdStyle = s.getInt("obdStyle", d.obdStyle).coerceIn(0, 6),
         obdCols = s.getInt("obdCols", d.obdCols).coerceIn(3, 6),
@@ -208,7 +191,7 @@ fun savePrefs(c: Context, p: UiPrefs) {
         .putInt("mapEngine", p.mapEngine).putString("mapTilerKey", p.mapTilerKey).putInt("gearTrim", p.gearTrim)
         .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("googleKey", p.googleKey).putBoolean("mapTraffic", p.mapTraffic).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)
         .putInt("carImg", p.carImg).putInt("carVer", p.carVer).putInt("gearMode", p.gearStyle).putString("homeTiles", p.homeTiles)
-        .putInt("homeCount", p.homeCount).putString("hudHide", p.hudHide).putBoolean("hudSwitch", p.hudSwitch).putBoolean("aiFab", p.aiFab).putString("aiFabPages", p.aiFabPages).putInt("aiProvider", p.aiProvider).putString("aiCfg", p.aiCfg).putBoolean("aiFallback", p.aiFallback).putString("geminiKey", p.geminiKey).putString("geminiModel", p.geminiModel).putBoolean("geminiSpeak", p.geminiSpeak).putString("geminiPos", p.geminiPos).putInt("tileBorder", p.tileBorder).putInt("obdStyle", p.obdStyle).putInt("obdCols", p.obdCols).putInt("homeThick", p.homeThick).putInt("homeStyle", p.homeStyle)
+        .putInt("homeCount", p.homeCount).putString("hudHide", p.hudHide).putBoolean("hudSwitch", p.hudSwitch).putInt("tileBorder", p.tileBorder).putInt("obdStyle", p.obdStyle).putInt("obdCols", p.obdCols).putInt("homeThick", p.homeThick).putInt("homeStyle", p.homeStyle)
         .putString("homeStyles", p.homeStyles).putString("homeSizes", p.homeSizes).putInt("screenMode", p.screenMode)
         .putBoolean("tpmsOn", p.tpmsOn).putInt("tpmsUnit", p.tpmsUnit).putString("tpmsMap", p.tpmsMap)
         .putBoolean("tpmsAbs", p.tpmsAbs).putInt("tpmsTrim", p.tpmsTrim).putInt("tpmsLow", p.tpmsLow).putInt("tpmsHigh", p.tpmsHigh).apply()

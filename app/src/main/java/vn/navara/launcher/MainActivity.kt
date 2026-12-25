@@ -58,6 +58,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Cloud
@@ -199,6 +201,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(applicationContext)
         requestPerms()
         addOnNewIntentListener { homeEvents.value = homeEvents.value + 1 }
         setContent { Root { hide -> applyBars(hide) } }
@@ -351,7 +354,7 @@ fun Root(applyBars: (Boolean) -> Unit) {
     LaunchedEffect(prefs.vehicle, activeData) { ObdManager.applyProfile(Vehicles.byId(prefs.vehicle)) }
     LaunchedEffect(prefs.loadSource) { ObdManager.loadSource = prefs.loadSource }
     LaunchedEffect(prefs.gearTrim) { ObdManager.gearTrim = prefs.gearTrim }
-    LaunchedEffect(prefs.obdSource) { ObdManager.restart(ctx, prefs.obdSource) }
+    LaunchedEffect(prefs.obdSource) { ObdManager.ensure(ctx, prefs.obdSource) }
     LaunchedEffect(prefs.hideBar) { applyBars(prefs.hideBar) }
     LaunchedEffect(prefs.tpmsOn, prefs.tpmsMap, prefs.tpmsAbs, prefs.tpmsTrim) { TpmsManager.configure(prefs.tpmsOn, prefs.tpmsMap, prefs.tpmsAbs, prefs.tpmsTrim) }
 
@@ -475,12 +478,6 @@ fun LauncherApp(update: (UiPrefs) -> Unit, openSettings: () -> Unit, openDialer:
     val go: (Int) -> Unit = { p -> scope.launch { pager.animateScrollToPage(p) } }
     val nav = Nav(pager.currentPage, go, openSettings, openDialer, order)
 
-    // Thống kê chuyến đi (cho trợ lý Gemini): cộng dồn mỗi giây khi OBD đang nối, ở mọi trang
-    LaunchedEffect(Unit) {
-        TripStats.load(ctx)
-        while (true) { delay(1000); TripStats.update(ctx, ObdManager.data.value) }
-    }
-
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         if (t.p.titleBar) TitleBar(obd)
@@ -500,8 +497,6 @@ fun LauncherApp(update: (UiPrefs) -> Unit, openSettings: () -> Unit, openDialer:
             }
         }
     }
-    // Nút Gemini nổi trên mọi trang (chỉ hiện khi đã nhập khoá API Gemini trong Cài đặt)
-    GeminiOverlay(obd, nav, update, order.getOrNull(pager.currentPage) ?: "home")
     }
 }
 
@@ -974,6 +969,13 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
             ) {
                 // Khoá / mở khoá cảm ứng bản đồ: mở khoá thì kéo một ngón để di chuyển, hai ngón để phóng to / thu nhỏ (bản đồ ngừng bám theo xe)
                 if (naviOk) {
+                    // Tắt / bật tiếng chỉ đường; tắt thì ngắt luôn câu đang đọc
+                    MapBtn(ovBg, ovInk, {
+                        if (t.p.navVoice) Navigator.stopSpeaking()
+                        update(t.p.copy(navVoice = !t.p.navVoice))
+                    }) {
+                        Icon(if (t.p.navVoice) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, "Tiếng chỉ đường", tint = ovInk, modifier = Modifier.size(30.dp))
+                    }
                     if (free) {
                         MapBtn(ovBg, ovInk, { recenter++ }) {
                             Icon(Icons.Filled.MyLocation, null, tint = ovInk, modifier = Modifier.size(30.dp))
@@ -1216,6 +1218,8 @@ fun Spectrum(playing: Boolean, modifier: Modifier, bands: Int = 11, segs: Int = 
                 }
                 tick = n
             }
+            // Đã dừng nhạc và các vạch hạ hết: nghỉ vẽ, không bắt máy dựng 60 khung mỗi giây
+            if (!playing && level.all { it < 0.01f }) break
         }
     }
     val lit0 = Acc2

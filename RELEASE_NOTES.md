@@ -1,3 +1,11 @@
+### 0.32
+- **Bluetooth OBD:** đóng kết nối khi nối thất bại (trước đây bỏ sót, lâu dần không nối lại được), tự nối lại khi adapter hoặc ECU ngừng trả dữ liệu, không ngắt OBD khi giao diện dựng lại, thêm kiểu kết nối dự phòng cho một số adapter ELM327.
+- **Giảm đơ máy:** hiệu ứng phổ nhạc nghỉ khi dừng nhạc, dùng lại ảnh bìa, bản đồ nhả bộ nhớ khi máy thiếu RAM. Thêm Cài đặt > Hệ thống > **Nhật ký sự cố** để tìm nguyên nhân nếu còn bị đơ.
+- **Bỏ trợ lý AI** (kèm quyền ghi âm, thống kê chuyến đi và khoá API AI đã lưu) để app nhẹ hơn.
+- **Tiếng chỉ đường:** thêm nút loa trên bản đồ để tắt / bật giọng chỉ đường.
+- **Bản đồ ban ngày:** tăng tương phản đường cho OSM đơn giản, MapTiler và Goong.
+- Kiểm tra: build, unit test và chạy thử trên emulator đạt. Chưa thử trên xe; lỗi mất OBD và đơ máy chưa tái hiện được; chưa xem thực tế màu đường MapTiler / Goong.
+
 ### 0.31
 - **Tên bài hát chạy chữ ở trang 1:** tên bài, nghệ sĩ và album dài giờ tự chạy chữ thay vì bị cắt bằng "…".
 - **Bản đồ Google Maps:** thêm lại lựa chọn Cài đặt > Bản đồ > Công cụ bản đồ > Google Maps, người dùng tự nhập khoá API (Maps JavaScript API), có lớp giao thông và dùng được dẫn đường. Chưa có khoá thì tạm dùng bản đồ OSM đơn giản.

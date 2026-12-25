@@ -56,6 +56,15 @@ fun watchMediaSessions(ctx: Context) {
 fun hasListenerAccess(ctx: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 
+// Mỗi giây đọc lại bài hát sẽ nhận một bitmap mới dù cùng ảnh bìa: giữ bản đã có để không tải lại lên GPU liên tục
+@Volatile private var artCache: Pair<String, ImageBitmap>? = null
+
+private fun cachedArt(b: android.graphics.Bitmap, track: String): ImageBitmap {
+    val key = track + "|" + b.width + "x" + b.height
+    artCache?.let { if (it.first == key) return it.second }
+    return b.asImageBitmap().also { artCache = key to it }
+}
+
 fun readMedia(ctx: Context, withQueue: Boolean = false): MediaInfo {
     if (!hasListenerAccess(ctx)) return MediaInfo()
     return try {
@@ -78,7 +87,7 @@ fun readMedia(ctx: Context, withQueue: Boolean = false): MediaInfo {
             title = m?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "",
             artist = m?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "",
             album = m?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: "",
-            art = bmp?.asImageBitmap(),
+            art = bmp?.let { cachedArt(it, (m?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "") + "|" + (m?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: "")) },
             playing = playing,
             pos = pos,
             dur = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,

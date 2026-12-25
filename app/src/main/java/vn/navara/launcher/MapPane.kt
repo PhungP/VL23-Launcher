@@ -170,6 +170,18 @@ private fun darkTileFilter(): ColorFilter {
     return ColorFilter.colorMatrix(ColorMatrix(arr))
 }
 
+// Tile ban ngày: tăng tương phản quanh màu trắng (trắng giữ nguyên, nền và viền đường sẫm lại) để đường trắng không chìm vào nền
+private fun lightTileFilter(): ColorFilter {
+    val k = 1.7f
+    val t = 255f * (1f - k)
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        k, 0f, 0f, 0f, t,
+        0f, k, 0f, 0f, t,
+        0f, 0f, k, 0f, t,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
 // focusX: vị trí ngang của xe trên màn hình (0.5 = giữa, 0.25 = giữa nửa trái, để nửa phải dành cho phát nhạc)
 @Composable
 fun MapPane(modifier: Modifier, loc: Location?, dark: Boolean, zoom: Int, focusX: Float = 0.5f, pois: List<Poi> = emptyList(), headingUp: Boolean = false, marker: Int = 0) {
@@ -180,7 +192,7 @@ fun MapPane(modifier: Modifier, loc: Location?, dark: Boolean, zoom: Int, focusX
     val tv by Trail.version.collectAsState()
     val ok by TileCache.okCount.collectAsState()
     val fails by TileCache.failCount.collectAsState()
-    val filter = remember(dark) { if (dark) darkTileFilter() else null }
+    val filter = remember(dark) { if (dark) darkTileFilter() else lightTileFilter() }
 
     // Hướng xe đã làm mượt (độ, cộng dồn để xoay theo đường ngắn nhất); đứng yên thì giữ hướng cuối cùng
     var cum by remember { mutableStateOf(0f) }

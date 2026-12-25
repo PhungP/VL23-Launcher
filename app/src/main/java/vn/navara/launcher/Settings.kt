@@ -294,7 +294,6 @@ private val SETTINGS_SECTIONS = listOf(
     "Hiển thị" to "Ô thông số trang 1 và HUD, trang OBD, thứ tự các trang",
     "Xe và OBD" to "Hồ sơ xe, kết nối OBD, áp suất lốp (TPMS)",
     "Bản đồ" to "Công cụ bản đồ, dẫn đường, cảnh báo giao thông",
-    "Trợ lý AI" to "Dịch vụ AI, khoá API, nút AI nổi",
     "Hệ thống" to "Màn hình chính mặc định, quyền, khởi động cùng Tbox",
     "Về ứng dụng" to "Cập nhật, thông tin ứng dụng",
     "Cảnh báo và chế độ lái" to "Ngưỡng cảnh báo, lịch sử cảnh báo, chế độ lái / đỗ / ban đêm"
@@ -348,6 +347,9 @@ fun SettingsScreen(
     val overlay = remember(tick) { Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(ctx) }
     val gpsPerm = remember(tick) { ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED }
     val gpsOn = remember(tick) { (ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager).isProviderEnabled(LocationManager.GPS_PROVIDER) }
+    var logVer by remember { mutableStateOf(0) }
+    val exits = remember(logVer) { CrashLog.exits(ctx) }
+    val errs = remember(logVer) { CrashLog.read(ctx) }
     // Cập nhật trực tuyến: tự kiểm tra một lần khi mở trang Cài đặt
     val upd by Updater.state.collectAsState()
     LaunchedEffect(Unit) { if (Updater.state.value.phase == UpdPhase.IDLE) Updater.check() }
@@ -591,46 +593,6 @@ fun SettingsScreen(
                     choice("Số cột thông số", listOf("3", "4", "5", "6"), p.obdCols.coerceIn(3, 6) - 3, "Ít cột thì ô to, dễ nhìn; nhiều cột thì hiện được nhiều thông số cùng lúc. Độ dày viền chỉnh ở nhóm Trang 1.") { onChange(p.copy(obdCols = it + 3)) }
                 }
 
-                if (sec == 4) Group("Trợ lý AI (Gemini và dịch vụ miễn phí khác)") {
-                    note(
-                        "Nhập khoá API của một hoặc nhiều dịch vụ để hiện nút AI nổi trên mọi trang: nói để tìm đường, hỏi về tình trạng xe, giải thích mã lỗi, nhận xét chuyến đi. " +
-                            "Dịch vụ chính được hỏi trước; nếu hết hạn mức, quá tải hoặc quá chậm, app tự chuyển sang dịch vụ khác đã nhập khoá. " +
-                            "Khoá chỉ lưu trên máy bạn. Khi dùng, câu hỏi hoặc đoạn ghi âm, vị trí xe (khi tìm đường) và số liệu xe hiện có được gửi tới dịch vụ đang dùng. " +
-                            "Câu trả lời của AI chỉ để tham khảo, không thay thế thợ kỹ thuật; khi có đèn cảnh báo nghiêm trọng hãy dừng xe ở nơi an toàn."
-                    )
-                    val sel = aiProv(aiNormId(p.aiProvider))
-                    choice(
-                        "Dịch vụ chính", AI_PROVIDERS.map { it.short + (if (aiReady(p, it.id)) " ✓" else "") }, AI_PROVIDERS.indexOfFirst { it.id == sel.id },
-                        "Dấu ✓ là dịch vụ đã nhập khoá. Chọn từng dịch vụ để nhập khoá của nó."
-                    ) { onChange(p.copy(aiProvider = AI_PROVIDERS[it].id)) }
-                    note(sel.title + ": " + sel.note + (if (sel.keyUrl.isNotEmpty()) " Lấy khoá tại " + sel.keyUrl + "." else ""))
-                    if (sel.id == 6) {
-                        full { bg -> Line(bg, "Account ID Cloudflare") { Box(Modifier.width(300.dp)) { KeyField(aiAcct(p), "Dán Account ID vào đây") { onChange(p.withAi(6, acct = it)) } } } }
-                    }
-                    full { bg -> Line(bg, if (sel.id == 6) "API token Cloudflare" else "Khoá API " + sel.short) { Box(Modifier.width(300.dp)) { KeyField(aiKey(p, sel.id), "Dán khoá API vào đây") { onChange(p.withAi(sel.id, key = it)) } } } }
-                    full { bg -> Line(bg, "Mô hình") { Box(Modifier.width(300.dp)) { KeyField(aiModelRaw(p, sel.id), if (sel.defModel.isEmpty()) "Tên mô hình" else sel.defModel) { onChange(p.withAi(sel.id, model = it)) } } } }
-                    if (sel.id == 5) {
-                        full { bg -> Line(bg, "Địa chỉ API") { Box(Modifier.width(300.dp)) { KeyField(aiUrl(p, 5), "https://.../v1") { onChange(p.withAi(5, url = it)) } } } }
-                    }
-                    if (!aiReady(p, 1)) {
-                        note("Muốn nói bằng micro: cần khoá Gemini (nghe trực tiếp) hoặc khoá Groq (chuyển giọng nói thành chữ miễn phí). Không có thì chỉ gõ chữ.")
-                    }
-                    tg("Tự chuyển dịch vụ khác khi hết hạn mức, quá tải hoặc quá chậm", p.aiFallback) { onChange(p.copy(aiFallback = it)) }
-                    tg("Đọc to câu trả lời", p.geminiSpeak) { onChange(p.copy(geminiSpeak = it)) }
-                    if (p.geminiPos.isNotEmpty()) line("Đưa nút AI về vị trí mặc định") { Btn("Đặt lại") { onChange(p.copy(geminiPos = "")) } }
-                }
-
-                if (sec == 4) Group("Nút AI nổi") {
-                    tg("Hiện nút AI nổi", p.aiFab) { onChange(p.copy(aiFab = it)) }
-                    if (p.aiFab) {
-                        val pages = p.aiFabPages.split(",").filter { it.isNotEmpty() }.toSet()
-                        for (id in PAGE_IDS) {
-                            tg("Hiện ở " + pageName(id), id in pages) { on -> onChange(p.copy(aiFabPages = (if (on) pages + id else pages - id).joinToString(","))) }
-                        }
-                    }
-                    note("Mặc định chỉ hiện ở trang 1. Nút kéo được để đổi chỗ. Chưa nhập khoá API nào thì nút không hiện.")
-                }
-
                 if (sec == 2) Group("TPMS: áp suất lốp (cảm biến mua ngoài)") {
                     tg("Đọc cảm biến TPMS qua Bluetooth", p.tpmsOn) { onChange(p.copy(tpmsOn = it)) }
                     if (p.tpmsOn) {
@@ -755,7 +717,7 @@ fun SettingsScreen(
                     tg("Âm báo khi cảnh báo", p.alertSound) { onChange(p.copy(alertSound = it)) }
                 }
 
-                if (sec == 5) Group("Hệ thống") {
+                if (sec == 4) Group("Hệ thống") {
                     tg("Tự khởi động cùng Tbox", p.autoStart) { onChange(p.copy(autoStart = it)) }
                     status("Là màn hình chính mặc định", isHome)
                     status("Quyền hiện trên ứng dụng khác", overlay)
@@ -777,7 +739,15 @@ fun SettingsScreen(
                         Btn("Cấp quyền") { open(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                     }
                 }
-                if (sec == 7) {
+                if (sec == 4) Group("Nhật ký sự cố (khi app bị đơ hoặc thoát)") {
+                    if (exits.isEmpty() && errs.isEmpty()) note("Chưa ghi nhận sự cố nào.")
+                    if (exits.isNotEmpty()) note(exits.joinToString("\n"))
+                    if (errs.isNotEmpty()) {
+                        note(errs.take(1500))
+                        line("Xoá nhật ký lỗi") { Btn("Xoá") { CrashLog.clear(ctx); logVer++ } }
+                    }
+                }
+                if (sec == 6) {
                     val ctxS = LocalContext.current
                     val ac by VehicleMonitor.alertConfig.collectAsState()
                     val mc by VehicleMonitor.modeConfig.collectAsState()
@@ -796,7 +766,7 @@ fun SettingsScreen(
                         line("Về chế độ đỗ khi chậm hơn") { Stepper("${mc.parkKmh} km/h", { setM(mc.copy(parkKmh = (mc.parkKmh - 1).coerceAtLeast(0))) }, { setM(mc.copy(parkKmh = (mc.parkKmh + 1).coerceAtMost(mc.driveKmh - 2))) }) }
                         tg("Hỏi xác nhận khi mở Cài đặt lúc đang lái", lock) { VehicleMonitor.lockSettingsWhileDriving.value = it; VehicleMonitor.save(ctxS) }
                         tg("Tự bật chế độ ban đêm 19h – 6h", aNight) { VehicleMonitor.autoNight.value = it; VehicleMonitor.save(ctxS) }
-                        note("Chế độ lái chỉ tự đổi khi tốc độ đọc trực tiếp từ OBD hoặc GPS còn mới; dữ liệu cũ hoặc ước tính không bao giờ làm đổi chế độ. Khi lái: ẩn nút AI nổi, cảnh báo chỉ hiện tiêu đề ngắn.")
+                        note("Chế độ lái chỉ tự đổi khi tốc độ đọc trực tiếp từ OBD hoặc GPS còn mới; dữ liệu cũ hoặc ước tính không bao giờ làm đổi chế độ. Khi lái: cảnh báo chỉ hiện tiêu đề ngắn.")
                     }
                     Group("Cảnh báo xe") {
                         for ((g, name) in ALERT_GROUPS) tg("Cảnh báo " + name.lowercase(), g !in ac.disabledGroups) { on -> setA(ac.copy(disabledGroups = if (on) ac.disabledGroups - g else ac.disabledGroups + g)) }
@@ -817,7 +787,7 @@ fun SettingsScreen(
                     }
                 }
 
-                if (sec == 6) Group("Cập nhật ứng dụng") {
+                if (sec == 5) Group("Cập nhật ứng dụng") {
                     line("Phiên bản đang dùng") { Text(BuildConfig.VERSION_NAME, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                     when (upd.phase) {
                         UpdPhase.IDLE -> line("Kiểm tra bản mới trên GitHub") { Btn("Kiểm tra") { Updater.check() } }
@@ -839,7 +809,7 @@ fun SettingsScreen(
                     )
                 }
 
-                if (sec == 6) Group("Giới thiệu") {
+                if (sec == 5) Group("Giới thiệu") {
                     line("Ứng dụng") { Text(APP_NAME, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                     line("Nhà phát triển") { Text(DEV_NAME, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                     line("Bản quyền") { Text(DEV_COPYRIGHT, color = t.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
