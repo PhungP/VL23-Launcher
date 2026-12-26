@@ -33,6 +33,7 @@ object VehicleMonitor {
     private var lastProfileId = ""
 
     fun load(ctx: Context) {
+        Trips.init(ctx)
         val s = ctx.getSharedPreferences("vl23_monitor", Context.MODE_PRIVATE)
         val d = AlertConfig()
         alertConfig.value = AlertConfig(
@@ -76,16 +77,17 @@ object VehicleMonitor {
         val loc = LocationHolder.loc.value
         val gpsOn = LocationHolder.gpsOn.value
         val fix = hasFix(loc)
-        val connected = obd.status == ObdManager.OK
-        val lastRx = ObdManager.lastRxMs
-        if (connected && lastRx > 0 && now - lastRx <= Snapshots.OBD_TTL_MS) everLive = true
+        // Mẫu OBD dùng đồng hồ đơn điệu; đổi sang hệ giờ của `now` để so cùng GPS / TPMS
+        val shift = now - monoMs()
+        val samples = obd.samples.mapValues { (_, v) -> v.copy(atMs = v.atMs + shift) }
+        if (samples["rpm"]?.fresh(now) == true || samples["speed"]?.fresh(now) == true) everLive = true
+        if (ObdManager.manualOff) everLive = false      // người dùng tự ngắt thì không báo "mất kết nối"
         if (fix) everFix = true
         // Giờ định vị của GPS (ms) nếu có; hasFix cho phép tới 15 giây tuổi
         val fixAt = if (fix && loc != null) now - (android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L else 0L
         val tp = TpmsManager.wheels.value.mapValues { (_, w) -> w.bar to w.at }
         val raw = RawInputs(
-            obdConnected = connected, obdLastRxMs = lastRx, speedKmh = obd.speed, rpm = obd.rpm,
-            coolant = obd.coolant, volt = obd.volt, boost = obd.boost, gear = obd.gear, gearEstimated = obd.gearEst,
+            obd = samples, gear = obd.gear, gearEstimated = obd.gearEst,
             gpsOn = gpsOn && everFix, gpsFix = fix, gpsSpeedKmh = gpsKmh(loc), gpsFixAtMs = fixAt,
             tpms = tp, obdExpected = everLive,
         )
@@ -100,6 +102,8 @@ object VehicleMonitor {
         engine.config = if (ac.rpmMax > 0f) ac else ac.copy(rpmMax = prof.rpmRed.toFloat())
         engine.evaluate(snap)
         publish()
+
+        Trips.tick(monoMs(), System.currentTimeMillis(), snap.speed)
 
         controller.config = modeConfig.value
         controller.override = override.value

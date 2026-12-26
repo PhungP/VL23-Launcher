@@ -134,7 +134,8 @@ class AlertEngine(var config: AlertConfig = AlertConfig()) {
         }
         // Điều kiện không còn được đánh giá được (dữ liệu mất tin cậy): xoá bộ đếm bật, cảnh báo cũ giữ tới khi điều kiện quay lại và hết thật
         val seen = conds.map { it.kind.name + it.subject }.toSet()
-        for ((k, t) in tracks) if (k !in seen && k !in _active) t.since = -1L
+        // đồng thời xoá bộ đếm tắt: khoảng thời gian mất dữ liệu không được tính là "đã bình thường"
+        for ((k, t) in tracks) if (k !in seen) { t.clearSince = -1L; if (k !in _active) t.since = -1L }
         return raised
     }
 

@@ -1,3 +1,15 @@
+### 0.33
+**Độ tin cậy dữ liệu OBD, Máy tính hành trình và Sức khoẻ xe (bản đầu).**
+
+- **Mỗi thông số một thời điểm riêng:** thông số này trả lời không còn làm "mới" thông số khác. Giá trị quá hạn bị ẩn khỏi trang chủ / trang OBD và không dùng để cảnh báo. Nhiệt độ nước, khí nạp, tải được hỏi vài giây một lần.
+- **Kết nối OBD:** trạng thái rõ ràng (đang kết nối, đã nối adapter, khởi tạo ECU, có dữ liệu, quá hạn, nối lại, lỗi, đã ngắt), báo khi Bluetooth tắt, thêm nút Ngắt OBD / Kết nối lại.
+- **Sửa lỗi:** trả lời nhiều khung của ECU (PID 0x78 EGT trước đây không giải mã được trên CAN) nay được ghép lại; khoảng thời gian mất dữ liệu không còn được tính là "đã bình thường" để tắt cảnh báo; lỗi đọc mã lỗi không còn bị hiểu là "xe không có mã lỗi".
+- **EGT** được ghi "chưa xác minh": công thức mới đối chiếu với Wikipedia, chưa đối chiếu tài liệu SAE J1979 gốc hay xe thật.
+- **Máy tính hành trình:** bắt đầu / kết thúc / đặt lại chuyến, quãng đường, thời gian lái, thời gian trôi qua, tốc độ trung bình và lớn nhất, lịch sử 50 chuyến, giữ chuyến đang chạy khi mở lại app. Tốc độ lấy từ OBD, không có thì dùng GPS. Chỉ ghi khi app đang chạy.
+- **Sức khoẻ xe:** điện áp, nhiệt độ nước, khí nạp, tải kèm nguồn và độ mới; đọc mã lỗi đã lưu / đang chờ / vĩnh viễn. Chỉ đọc, không xoá mã.
+- Mở từ trang OBD hoặc Cài đặt > Xe và OBD.
+- Kiểm tra: build debug và release, 139 unit test, chạy thử trên emulator (dữ liệu giả qua nguồn Torque và GPS giả lập). **Chưa thử với adapter OBD thật và trên xe.**
+
 ### 0.32
 - **Bluetooth OBD:** đóng kết nối khi nối thất bại (trước đây bỏ sót, lâu dần không nối lại được), tự nối lại khi adapter hoặc ECU ngừng trả dữ liệu, không ngắt OBD khi giao diện dựng lại, thêm kiểu kết nối dự phòng cho một số adapter ELM327.
 - **Giảm đơ máy:** hiệu ứng phổ nhạc nghỉ khi dừng nhạc, dùng lại ảnh bìa, bản đồ nhả bộ nhớ khi máy thiếu RAM. Thêm Cài đặt > Hệ thống > **Nhật ký sự cố** để tìm nguyên nhân nếu còn bị đơ.

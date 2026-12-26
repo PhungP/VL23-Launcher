@@ -311,6 +311,7 @@ fun SettingsScreen(
 ) {
     // Cài đặt chia theo chủ đề: mở vào là danh sách, bấm một mục mới hiện phần cài đặt tương ứng (-1 = danh sách)
     var sec by remember { mutableStateOf(-1) }
+    var vehiclePage by remember { mutableStateOf(0) }   // 1 = hành trình, 2 = sức khoẻ xe
     // Phím Back trên màn hình: đang ở một mục thì về danh sách, ở danh sách thì thoát trang Cài đặt
     BackHandler { if (sec >= 0) sec = -1 else onClose() }
     val ctx = LocalContext.current
@@ -449,6 +450,11 @@ fun SettingsScreen(
                         line("Đặt lại bộ đếm") { Btn("Đặt lại") { stt.reset() } }
                         note("Số liệu tính từ lúc kết nối OBD hiện tại. Nếu nhiều lệnh hết giờ hoặc độ trễ cao, hãy kiểm tra nguồn và vị trí adapter.")
                     }
+                }
+
+                if (sec == 2) Group("Hành trình và sức khoẻ xe") {
+                    line("Quãng đường, thời gian, tốc độ, lịch sử chuyến") { Btn("Máy tính hành trình") { vehiclePage = 1 } }
+                    line("Thông số động cơ, mã lỗi, kết nối OBD") { Btn("Sức khoẻ xe") { vehiclePage = 2 } }
                 }
 
                 if (sec == 2) Group("Hồ sơ xe") {
@@ -821,6 +827,8 @@ fun SettingsScreen(
             }
         }
     }
+    if (vehiclePage == 1) TripScreen { vehiclePage = 0 }
+    if (vehiclePage == 2) HealthScreen { vehiclePage = 0 }
 }
 
 fun isDefaultHome(ctx: Context): Boolean {

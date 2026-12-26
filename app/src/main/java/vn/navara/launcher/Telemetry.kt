@@ -62,7 +62,7 @@ private val TILES = listOf(
     Tile("coolant", "COOLANT", "°C", 0, 40f, 120f, 105f),
     Tile("oil", "OIL", "°C", 0, 40f, 140f, 120f),
     Tile("iat", "INTAKE", "°C", 0, 0f, 80f, 60f),
-    Tile("egt", "EGT", "°C", 0, 100f, 800f, 700f),
+    Tile("egt", "EGT (chưa xác minh)", "°C", 0, 100f, 800f, 700f),
     Tile("maf", "MAF", "g/s", 1, 0f, 250f),
     Tile("map", "MAP", "kPa", 0, 0f, 300f),
     Tile("rail", "RAIL", "MPa", 0, 0f, 200f),
@@ -149,6 +149,7 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
     }
     val enabled = enabledKeys(t.p.obdTiles)
     var picking by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(0) }     // 1 = hành trình, 2 = sức khoẻ xe
     val shown = TILES.filter { it.key !in Vehicles.current.obdHide }   // thông số không phù hợp với xe đang chọn thì ẩn hẳn
     val tiles = shown.filter { it.key in enabled && valueOf(obd, it.key) != null }
     val off = t.ink.copy(alpha = 0.09f)
@@ -206,6 +207,8 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
                         (if (dtc != null) " • ${dtc.toInt()} lỗi lưu" else ""),
                     color = if (mil != null && mil > 0f) t.accent else t.muted, fontSize = 15.sp, modifier = Modifier.weight(1f)
                 )
+                Text("Hành trình ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open = 1 }.padding(4.dp))
+                Text("Sức khoẻ xe ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open = 2 }.padding(4.dp))
                 Text("Chọn thông số ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { picking = true }.padding(4.dp))
             }
             if (tiles.isEmpty()) {
@@ -231,6 +234,8 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
         }
         BottomBar(nav, null, false, Modifier.fillMaxWidth())
     }
+    if (open == 1) TripScreen { open = 0 }
+    if (open == 2) HealthScreen { open = 0 }
     if (picking) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { }, contentAlignment = Alignment.Center) {
             Column(

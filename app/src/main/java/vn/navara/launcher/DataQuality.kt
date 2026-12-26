@@ -10,6 +10,7 @@ enum class DataStatus(val label: String) {
     DERIVED("Tính toán"),       // tính chính xác từ thông số khác
     STALE("Quá hạn"),           // từng có giá trị nhưng đã quá hạn
     UNAVAILABLE("Không có"),    // chưa có dữ liệu
+    UNSUPPORTED("Xe không hỗ trợ"),
     ERROR("Lỗi");               // đọc thất bại
 
     /** Dùng để hiển thị (có thể kèm nhãn nguồn). */
@@ -64,10 +65,7 @@ class VehicleSnapshot(
 
 /** Dữ liệu đầu vào thô (không phụ thuộc Android) để dựng VehicleSnapshot, thuận tiện kiểm thử. */
 class RawInputs(
-    val obdConnected: Boolean,         // trạng thái OBD báo đã nối và đọc được
-    val obdLastRxMs: Long,             // lần cuối nhận dữ liệu từ ECU
-    val speedKmh: Int, val rpm: Int,
-    val coolant: Int?, val volt: Float?, val boost: Float?,
+    val obd: Map<String, PidSample>,   // mỗi thông số một thời điểm riêng (cùng hệ giờ với `now`)
     val gear: Int?, val gearEstimated: Boolean,
     val gpsOn: Boolean, val gpsFix: Boolean, val gpsSpeedKmh: Int, val gpsFixAtMs: Long,
     val tpms: Map<String, Pair<Float, Long>>,   // bánh xe -> (bar, thời điểm)
@@ -75,33 +73,33 @@ class RawInputs(
 )
 
 object Snapshots {
-    const val OBD_TTL_MS = 3_000L          // vòng hỏi nhanh vài trăm ms; quá 3 giây là cũ
-    const val SLOW_TTL_MS = 15_000L        // thông số hỏi thưa (nhiệt độ nước, điện áp...)
+    const val OBD_TTL_MS = PidTtl.FAST
     const val GPS_TTL_MS = 5_000L
     const val TPMS_TTL_MS = 20 * 60_000L   // cảm biến lốp báo thưa khi đỗ
 
     fun build(r: RawInputs, now: Long): VehicleSnapshot {
-        val live = r.obdConnected && r.obdLastRxMs > 0L && now - r.obdLastRxMs <= OBD_TTL_MS
-        fun obd(v: Float?, unit: String, ttl: Long): Reading =
-            if (!r.obdConnected) Reading.unavailable(unit, "OBD")
-            else Reading.classify(v, unit, "OBD", DataKind.MEASURED, r.obdLastRxMs, now, ttl)
+        fun obd(key: String, unit: String): Reading {
+            val s = r.obd[key] ?: return Reading.unavailable(unit, "OBD")
+            return Reading.classify(s.value, unit, "OBD", DataKind.MEASURED, s.atMs, now, s.ttlMs)
+        }
+        val obdSpeed = obd("speed", "km/h")
+        val rpm = obd("rpm", "rpm")
+        val live = obdSpeed.trusted || rpm.trusted
 
-        // Tốc độ: ưu tiên OBD khi còn sống; không thì GPS có định vị mới; không có thì không có dữ liệu
+        // Tốc độ: ưu tiên OBD khi còn mới; không thì GPS có định vị mới; không có thì không có dữ liệu
         val gpsOk = r.gpsOn && r.gpsFix && r.gpsFixAtMs > 0L && now - r.gpsFixAtMs <= GPS_TTL_MS
         val speed = when {
-            live -> Reading(r.speedKmh.toFloat(), "km/h", DataStatus.REAL_TIME, r.obdLastRxMs, "OBD")
+            obdSpeed.trusted -> obdSpeed
             gpsOk -> Reading(r.gpsSpeedKmh.toFloat(), "km/h", DataStatus.GPS, r.gpsFixAtMs, "GPS")
-            r.obdConnected && r.obdLastRxMs > 0L -> Reading(r.speedKmh.toFloat(), "km/h", DataStatus.STALE, r.obdLastRxMs, "OBD")
+            obdSpeed.value != null -> obdSpeed
             else -> Reading.unavailable("km/h", "OBD/GPS")
         }
-        val gear = when {
-            !r.obdConnected || r.gear == null -> Reading.unavailable("", "OBD")
-            else -> Reading.classify(r.gear.toFloat(), "", "OBD", if (r.gearEstimated) DataKind.ESTIMATED else DataKind.MEASURED, r.obdLastRxMs, now, OBD_TTL_MS)
-        }
+        val rpmAt = r.obd["rpm"]?.atMs ?: 0L
+        val gear = if (r.gear == null) Reading.unavailable("", "OBD")
+        else Reading.classify(r.gear.toFloat(), "", "OBD", if (r.gearEstimated) DataKind.ESTIMATED else DataKind.MEASURED, rpmAt, now, OBD_TTL_MS)
         val tp = r.tpms.mapValues { (_, v) -> Reading.classify(v.first, "bar", "TPMS", DataKind.MEASURED, v.second, now, TPMS_TTL_MS) }
         return VehicleSnapshot(
-            now, speed, obd(r.rpm.toFloat(), "rpm", OBD_TTL_MS), gear,
-            obd(r.coolant?.toFloat(), "°C", SLOW_TTL_MS), obd(r.volt, "V", SLOW_TTL_MS), obd(r.boost, "bar", SLOW_TTL_MS),
+            now, speed, rpm, gear, obd("coolant", "°C"), obd("volt", "V"), obd("boost", "bar"),
             tp, live, r.obdExpected, r.gpsOn, gpsOk,
         )
     }

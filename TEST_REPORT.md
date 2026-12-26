@@ -1,18 +1,36 @@
-# Báo cáo kiểm thử (0.30)
+# Báo cáo kiểm thử (0.33)
 
-Cập nhật lần cuối: sau thêm quản lý hồ sơ xe.
+Ngày: 2026-12-26. Emulator API 37, màn 2400x1080. Không có phần cứng xe.
+
+## Đã kiểm tra
 
 | Hạng mục | Kết quả | Ghi chú |
 |---|---|---|
 | Build Debug | PASS | |
-| Build Release (ký bằng khoá phát hành) | PASS | Chứng chỉ SHA-256 `853ecf48…06f4`, trùng 0.27 đến 0.29 |
-| Unit tests (JVM) | PASS 110/110 | DataQuality, AlertEngine, DriveMode, ObdStats, Updater, hồ sơ xe (validation, repository, nhập/xuất/sao lưu, tích hợp) |
-| Emulator (API 37, màn 2400x1080) | PASS một phần | App mở không crash; mở Cài đặt > Quản lý hồ sơ; nhân bản hồ sơ Honda; tệp `vehicle_profiles.json` được ghi đúng; khởi động lại app không lỗi |
-| Chọn hồ sơ người dùng, sửa, xoá, nhập/xuất/khôi phục trên giao diện | NOT TESTED | Chỉ được kiểm thử bằng unit test ở tầng dữ liệu |
-| Chia sẻ / lưu tệp bằng SAF trên thiết bị | NOT TESTED | |
-| OBD thật (giao thức cố định, PID ưu tiên), GPS, TPMS, màn hình xe | NOT TESTED | Không có phần cứng |
-| Nâng cấp từ 0.28 giữ nguyên cấu hình | NOT TESTED | Chỉ suy ra từ thiết kế (mã hồ sơ dựng sẵn và khoá `vehicle` không đổi) |
+| Build Release (R8, **chưa ký**) | PASS | `VL23_NO_GRADLE_SIGN=1`; bản release chưa được chạy thử |
+| Unit test JVM | PASS 139/139 | gồm timestamp riêng từng PID, PID hết hạn độc lập, PID không hỗ trợ, cảnh báo với dữ liệu cũ, chuyển trạng thái kết nối, ghép khung nhiều dòng, DTC P/B/C/U, quãng đường, loại tốc độ sai, thời gian lái / trung bình, khôi phục chuyến, Sức khoẻ xe thiếu / quá hạn |
+| Emulator: dữ liệu OBD giả qua nguồn Torque | PASS | trang chủ, trang OBD, Sức khoẻ xe hiện đúng; ngừng gửi thì chuyển "Quá hạn" và báo mất OBD |
+| Emulator: Trip Computer | PASS | bắt đầu chuyến, tắt hẳn app rồi mở lại vẫn giữ chuyến; chuyển sang GPS giả lập khi không có OBD |
+| Emulator: không có adapter | PASS | trạng thái Lỗi, đọc mã lỗi báo chưa liên lạc được ECU, Ngắt OBD |
+| Emulator: mở màn hình từ Cài đặt | PASS | Máy tính hành trình |
+
+## Chưa kiểm tra (NOT TESTED)
+
+| Hạng mục |
+|---|
+| Adapter ELM327 thật (Bluetooth cổ điển và BLE), ECU thật, ngắt / nối lại giữa chừng |
+| Lịch hỏi PID mới trên adapter chậm (đặc biệt giao thức K-line) |
+| Đọc mã lỗi thật (03 / 07 / 0A, ATDPN) |
+| PID 0x78 trên xe thật và đối chiếu tài liệu SAE J1979 |
+| Tắt Bluetooth khi đang chạy, mất quyền Bluetooth |
+| GPS thật, so quãng đường chuyến với đồng hồ xe |
+| Bản release đã ký, cập nhật OTA từ 0.32 |
+| Nút Kết thúc / Đặt lại / Xoá lịch sử trên giao diện (chỉ có unit test ở tầng tính toán) |
 
 ## Giới hạn đã biết
+- Máy tính hành trình chỉ ghi khi tiến trình ứng dụng còn chạy (không có dịch vụ nền); khởi động lại app có thể mất tối đa khoảng 5 giây số liệu cuối.
+- Chuyến không tự bắt đầu hay kết thúc.
+- "Thời gian trôi qua" gồm cả lúc app tắt (bỏ qua nếu đồng hồ lùi hoặc cách quá 7 ngày).
+- Vòng tua và tốc độ ở giao diện chính được giữ tối đa 6 giây; cảnh báo và Trip dùng hạn 3 giây.
+- Đọc mã lỗi tạm dừng hỏi thông số trong vài giây; chỉ đọc hộp điều khiển động cơ.
 - Cảnh báo đang bật được giữ khi dữ liệu mất tin cậy cho tới khi điều kiện hết hoặc đổi xe.
-- Giao diện mới chưa được duyệt trên màn hình ô tô thật (kích thước chữ, vùng chạm).

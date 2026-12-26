@@ -30,7 +30,26 @@ data class ObdData(
     val ex: Map<String, Float> = emptyMap(),   // mọi thông số mở rộng đọc được từ xe (khoá theo tên) cho trang theo dõi OBD
     val pidCount: Int = 0,                      // số PID mà xe báo là hỗ trợ
     val status: String = "Chưa kết nối OBD",
-)
+    val link: ObdLink = ObdLink.DISCONNECTED,
+    val samples: Map<String, PidSample> = emptyMap(),   // giá trị hợp lệ gần nhất của từng thông số, mỗi cái một thời điểm
+    val supportedPids: Set<String>? = null,             // null = chưa biết xe hỗ trợ PID nào
+) {
+    /** Xoá khỏi giao diện các giá trị đã quá hạn (mẫu vẫn giữ để màn hình Sức khoẻ xe ghi "Quá hạn"). */
+    fun expired(now: Long): ObdData {
+        fun old(k: String) = samples[k]?.let { !it.fresh(now) } ?: false
+        val drop = HashSet<String>()
+        for (k in ex.keys) if (old(k)) drop.add(k)
+        if (old("status")) { drop.add("mil"); drop.add("dtc") }
+        if (old("torque")) { drop.add("torqueNm"); drop.add("power") }
+        if (old("fuelRate") || old("speed")) drop.add("lper100")
+        return copy(
+            coolant = if (old("coolant")) null else coolant, load = if (old("load")) null else load,
+            intake = if (old("iat")) null else intake, volt = if (old("volt")) null else volt,
+            boost = if (old("boost")) null else boost, ambient = if (old("ambient")) null else ambient,
+            ex = if (drop.isEmpty()) ex else ex - drop,
+        )
+    }
+}
 
 interface Transport {
     val label: String
@@ -98,58 +117,34 @@ object ObdManager {
     private val _data = MutableStateFlow(ObdData())
     val data: StateFlow<ObdData> = _data
 
-    // Mã lỗi lưu trong xe (dịch vụ 03): null = chưa đọc hoặc đọc không được, danh sách rỗng = xe không có mã lỗi
-    val dtcCodes = MutableStateFlow<List<String>?>(null)
-    val dtcBusy = MutableStateFlow(false)
+    // Mã lỗi: đọc xen vào vòng hỏi thông số, chỉ khi nối trực tiếp adapter OBD (không qua Torque). Không bao giờ xoá mã.
+    val dtc = MutableStateFlow(DtcState())
     @Volatile private var dtcWant = false
 
-    // Yêu cầu đọc mã lỗi; việc đọc diễn ra xen vào vòng hỏi thông số, chỉ khi nối trực tiếp adapter OBD (không qua Torque)
     fun requestDtc() {
-        dtcCodes.value = null
-        dtcBusy.value = true
+        if (source == 1) { dtc.value = DtcState(error = "Đọc mã lỗi cần nối trực tiếp adapter OBD, không dùng được với nguồn Torque Pro"); return }
+        if (_data.value.link != ObdLink.DATA) { dtc.value = DtcState(error = "Chưa có liên lạc với ECU, hãy bật điện hoặc nổ máy rồi thử lại"); return }
+        dtc.value = DtcState(busy = true)
         dtcWant = true
     }
 
     private suspend fun readDtc(t: Transport) {
         try {
-            val r = soft(t, "03", 6000)
-            dtcCodes.value = if (r == null) null else parseDtc(r)
+            // ATDPN: số giao thức ("A6" = tự động, số 6). 6..C là CAN, định dạng mã lỗi khác các giao thức cũ
+            val pn = soft(t, "ATDPN", 2000)?.trim()?.uppercase()?.removePrefix("A")?.firstOrNull()
+            val can = pn?.digitToIntOrNull(16)?.let { it >= 6 }
+            suspend fun read(svc: Int): DtcList =
+                soft(t, "%02X".format(svc), 6000)?.let { Dtc.parse(it, svc, can) } ?: DtcList(null, "Hết giờ chờ ECU")
+            val s = read(0x03); val p = read(0x07); val perm = read(0x0A)
+            dtc.value = DtcState(scannedAtMs = System.currentTimeMillis(), stored = s, pending = p, permanent = perm,
+                error = if (s.codes == null) "Không đọc được mã lỗi đã lưu: " + s.note else "")
         } finally {
-            dtcBusy.value = false
+            if (dtc.value.busy) dtcFailed("Mất kết nối khi đang đọc mã lỗi")
         }
     }
 
-    // Trả lời dịch vụ 03 của ELM327: "43 02 01 33 01 34 00" (CAN: 43, số mã, rồi từng cặp byte). Hai byte đầu của mã: 2 bit chữ cái P C B U, 2 bit chữ số, 4 bit chữ số hex
-    internal fun parseDtc(raw: String): List<String> {
-        val up = raw.uppercase()
-        if (up.contains("NO DATA")) return emptyList()
-        val sb = StringBuilder()
-        for (line0 in up.split('\r', '\n')) {
-            var line = line0.trim().replace(" ", "")
-            if (line.isEmpty()) continue
-            if (line.length >= 2 && line[1] == ':') line = line.substring(2)                   // khung nhiều dòng "0:" "1:"
-            else if (line.length == 3 && line.all { it in '0'..'9' || it in 'A'..'F' }) continue   // dòng báo số byte
-            if (!line.all { it in '0'..'9' || it in 'A'..'F' }) continue
-            sb.append(line)
-        }
-        val s = sb.toString()
-        val i = s.indexOf("43")
-        if (i < 0) return emptyList()
-        val bytes = s.substring(i + 2).chunked(2).filter { it.length == 2 }.map { it.toInt(16) }
-        if (bytes.isEmpty()) return emptyList()
-        val cnt = bytes[0]
-        val start = if (cnt in 0..20 && bytes.size >= 1 + cnt * 2) 1 else 0   // CAN có byte đếm số mã; giao thức cũ thì không
-        val n = if (start == 1) cnt else bytes.size / 2
-        val out = ArrayList<String>()
-        for (k in 0 until n) {
-            val a = bytes[start + 2 * k]
-            val c = bytes[start + 2 * k + 1]
-            if (a == 0 && c == 0) continue
-            val letter = "PCBU"[(a shr 6) and 3]
-            out.add(letter.toString() + ((a shr 4) and 3) + Integer.toHexString(a and 0xF).uppercase() + "%02X".format(c))
-        }
-        return out.distinct()
-    }
+    private fun dtcFailed(why: String) { dtcWant = false; dtc.value = DtcState(error = why) }
+
     private const val ECU_TRIES = 10
     private const val EMPTY_LIMIT = 30
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -183,7 +178,10 @@ object ObdManager {
     private var gCand: Int? = null
     private var gCnt = 0
 
-    private fun st(m: String) = _data.update { it.copy(status = m) }
+    private fun st(m: String, e: ObdEvent? = null) = _data.update { it.copy(status = m, link = if (e == null) it.link else it.link.on(e)) }
+
+    /** Người dùng tự ngắt: không tự nối lại cho tới khi bấm kết nối (restart). */
+    @Volatile var manualOff = false; private set
 
     // Đổi sang hồ sơ xe khác: dùng bảng tỉ số mới, bỏ kết quả cấp số cũ để tính lại từ đầu
     fun applyProfile(p: VehicleProfile) {
@@ -193,12 +191,12 @@ object ObdManager {
         hwGear = null; a4Fail = 0; gCand = null; gCnt = 0; kEma = 0.0
         _data.update { it.copy(gear = null, gearEst = true) }
         // Đổi giao thức OBD cố định thì phải khởi tạo lại adapter; các thay đổi khác giữ nguyên kết nối
-        if (protoChanged && source == 0) appCtx?.let { restart(it, source) }
+        if (protoChanged && source == 0 && !manualOff) appCtx?.let { restart(it, source) }
     }
 
     // Gọi khi dựng giao diện: đang chạy đúng nguồn rồi thì giữ nguyên kết nối, không ngắt nối lại
     fun ensure(ctx: Context, src: Int) {
-        if (job?.isActive == true && source == src) return
+        if (source == src && (manualOff || job?.isActive == true)) return
         restart(ctx, src)
     }
 
@@ -207,16 +205,29 @@ object ObdManager {
 
     @Volatile private var generation = 0
 
-    fun restart(ctx: Context, src: Int) {
+    fun disconnect() {
+        manualOff = true
+        stopJob()
+        if (dtc.value.busy) dtcFailed("Đã ngắt OBD")
+        _data.value = ObdData(status = "Đã ngắt OBD (bấm Kết nối lại để dùng)", link = ObdLink.DISCONNECTED)
+    }
+
+    private fun stopJob() {
         generation++
         job?.cancel()
         connecting?.let { runCatching { it.close() } }
         TorqueServer.stop()
         job = null
+    }
+
+    fun restart(ctx: Context, src: Int) {
+        stopJob()
+        manualOff = false
+        if (dtc.value.busy) dtcFailed("Đã khởi động lại kết nối OBD")
         source = src
         a4Fail = 0; hwGear = null; gCand = null; gCnt = 0
         lastGood.clear(); pending.clear(); med.clear(); suffix = ""; rr = 0; zeroRpm = 0; gearNullSince = 0L; kEma = 0.0
-        _data.value = ObdData()
+        _data.value = ObdData(link = ObdLink.DISCONNECTED.on(ObdEvent.START))
         lastRxMs = 0L
         stats.reset(); adapterLabel = ""
         start(ctx)
@@ -240,26 +251,40 @@ object ObdManager {
             delay(2000)
             val hit = TorqueServer.lastHit
             if (hit == 0L) st("Torque Pro: chưa nhận dữ liệu (bật Upload trong Torque)")
-            else if (System.currentTimeMillis() - hit > 6000) _data.value = ObdData(status = "Torque Pro: mất dữ liệu")
+            else {
+                val now = monoMs()
+                _data.update { d ->
+                    if (d.samples.values.none { it.fresh(now) })
+                        d.expired(now).copy(status = "Torque Pro: mất dữ liệu", link = d.link.on(ObdEvent.DATA_EXPIRED))
+                    else d.expired(now)
+                }
+            }
         }
     }
 
-    private fun fromTorque(m: Map<String, String>) {
+    internal fun fromTorque(m: Map<String, String>, now: Long = monoMs()) {
+        fun f(k: String) = m[k]?.toFloatOrNull()?.takeIf { it.isFinite() }
+        val got = HashMap<String, PidSample>()
+        fun put(key: String, v: Float?) { if (v != null) got[key] = PidSample(v, now, PidTtl.TORQUE, "Torque") }
+        val rpm = f("kc")?.takeIf { it in 0f..9000f }
+        val speed = f("kd")?.takeIf { it in 0f..300f }
+        val coolant = f("k5")?.takeIf { it > -35f && it < 200f }
+        val load = f("k4")?.takeIf { it in 0f..100f }
+        val iat = f("kf")
+        val ambient = f("k46")
+        val volt = f("k42") ?: f("kff1238")
+        val boost = f("kb")?.let { ((it - (f("k33") ?: 101f)) / 100f).coerceAtLeast(0f) }
+        put("rpm", rpm); put("speed", speed); put("coolant", coolant); put("load", load); put("load04", load)
+        put("iat", iat); put("ambient", ambient); put("volt", volt); put("boost", boost)
+        if (got.isEmpty()) return     // gói không có thông số nào dùng được: không coi là dữ liệu mới
         lastRxMs = System.currentTimeMillis()
-        fun f(k: String) = m[k]?.toFloatOrNull()
         _data.update { d ->
-            val map = f("kb")
-            val b = f("k33") ?: 101f
             d.copy(
-                rpm = f("kc")?.toInt() ?: d.rpm,
-                speed = f("kd")?.toInt() ?: d.speed,
-                coolant = f("k5")?.toInt()?.takeIf { it > -35 } ?: d.coolant,
-                load = f("k4")?.toInt() ?: d.load,
-                intake = f("kf")?.toInt() ?: d.intake,
-                ambient = f("k46")?.toInt() ?: d.ambient,
-                volt = f("k42") ?: f("kff1238") ?: d.volt,
-                boost = if (map != null) ((map - b) / 100f).coerceAtLeast(0f) else d.boost,
-                status = OK,
+                rpm = rpm?.toInt() ?: d.rpm, speed = speed?.toInt() ?: d.speed,
+                coolant = coolant?.toInt() ?: d.coolant, load = load?.toInt() ?: d.load,
+                intake = iat?.toInt() ?: d.intake, ambient = ambient?.toInt() ?: d.ambient,
+                volt = volt ?: d.volt, boost = boost ?: d.boost,
+                samples = d.samples + got, status = OK, link = d.link.on(ObdEvent.DATA),
             )
         }
         updateGear()
@@ -273,16 +298,23 @@ object ObdManager {
             var lbl = ""
             var err = ""
             try {
+                val ad = BluetoothAdapter.getDefaultAdapter()
+                if (ad == null || !ad.isEnabled) {
+                    st(if (ad == null) "Thiết bị không có Bluetooth" else "Bluetooth đang tắt", ObdEvent.BT_UNAVAILABLE)
+                    delay(5000)
+                    continue
+                }
                 st("Đang tìm adapter OBD…")
                 t = openClassic() ?: openBle(app)
+                currentCoroutineContext().ensureActive()
                 if (t == null) {
-                    st("Không thấy adapter OBD (kiểm tra tên, nguồn, quyền)")
+                    st("Không thấy adapter OBD (kiểm tra tên, nguồn, quyền)", ObdEvent.ADAPTER_NOT_FOUND)
                     delay(5000)
                     continue
                 }
                 lbl = t.label
                 adapterLabel = lbl
-                st("Đã nối $lbl, đang khởi tạo…")
+                st("Đã nối $lbl, đang khởi tạo…", ObdEvent.ADAPTER_OPENED)
                 delay(400)
                 for (c in listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP" + prof.obdProtocol.coerceIn(0, 9))) {
                     try {
@@ -299,7 +331,7 @@ object ObdManager {
                 while (!ecu) {
                     // Đường Bluetooth có thể chết mà không báo lỗi (chỉ hết giờ mãi): thử đủ lâu thì nối lại từ đầu
                     if (++tries > ECU_TRIES) throw IOException("ECU không trả lời")
-                    st("Đang kết nối ECU… (bật điện hoặc nổ máy)")
+                    st("Đang kết nối ECU… (bật điện hoặc nổ máy)", ObdEvent.ECU_INIT)
                     val r = soft(t, "0100", 15000)
                     ecu = r != null && r.replace(" ", "").contains("4100")
                     if (!ecu) delay(2500)
@@ -315,7 +347,9 @@ object ObdManager {
                 t?.close()
             }
             if (lbl.isNotEmpty()) stats.disconnect()
-            _data.update { ObdData(status = "Mất kết nối ($err) $lbl") }
+            currentCoroutineContext().ensureActive()
+            if (dtc.value.busy) dtcFailed("Mất kết nối khi đang đọc mã lỗi")
+            _data.update { ObdData(status = "Mất kết nối ($err) $lbl", link = it.link.on(ObdEvent.LINK_LOST)) }
             delay(3000)
         }
     }
@@ -393,16 +427,19 @@ object ObdManager {
 
     private suspend fun poll(t: Transport) {
         val sup = HashSet<String>(discover(t))
+        val known = if (sup.isEmpty()) null else sup + setOf("0C", "0D")
         if (sup.isEmpty()) sup.addAll(listOf("0B", "05", "04", "0F", "46", "33"))
         sup.addAll(listOf("0C", "0D"))
-        _data.update { it.copy(pidCount = sup.size) }
+        _data.update { it.copy(pidCount = sup.size, supportedPids = known) }
         var n = 0
         var fails = 0
         var empty = 0
+        var watch = 0
         while (true) {
             val lp = loadPid(sup)
             val core = listOf("0C", "0D", "0B", lp)
-            val rest = PIDS.filter { it.pid in sup && it.pid !in core && it.pid !in prof.skipPids }
+            val watched = listOf("05", "0F", "04").filter { it in sup && it !in core && it !in prof.skipPids }
+            val rest = PIDS.filter { it.pid in sup && it.pid !in core && it.pid !in watched && it.pid !in prof.skipPids }
             // Vòng tua + tốc độ được hỏi MỖI vòng (để số đang cài cập nhật nhanh); boost và tải động cơ luân phiên;
             // các thông số khác cứ 3 vòng hỏi một lần. Mỗi vòng chỉ 3 đến 4 lệnh thay vì 5 như trước.
             val list = ArrayList<Pid>()
@@ -410,8 +447,13 @@ object ObdManager {
             PIDS.firstOrNull { it.pid == "0D" }?.let { list.add(it) }
             val slow = if (n % 2 == 0) "0B" else lp
             PIDS.firstOrNull { it.pid == slow && it.pid in sup }?.let { list.add(it) }
+            // Nhiệt độ nước, khí nạp, tải: cách vòng hỏi một PID, để cảnh báo và Sức khoẻ xe luôn có số mới
+            if (watched.isNotEmpty() && n % 2 == 0) {
+                PIDS.firstOrNull { it.pid == watched[watch % watched.size] }?.let { list.add(it) }
+                watch = (watch + 1) % watched.size
+            }
             // PID ưu tiên của hồ sơ xe: xoay vòng, mỗi vòng chẵn hỏi một PID (tối đa 6 PID nên vẫn nhẹ cho adapter)
-            val pri = prof.priorityPids.filter { it in sup && it !in core }
+            val pri = prof.priorityPids.filter { it in sup && it !in core && it !in watched }
             if (pri.isNotEmpty() && n % 2 == 1) {
                 PIDS.firstOrNull { it.pid == pri[priIdx % pri.size] }?.let { list.add(it) }
                 priIdx = (priIdx + 1) % pri.size
@@ -429,12 +471,11 @@ object ObdManager {
                 }
                 val b = parse(r, p.pid) ?: continue
                 fails = 0
-                got = true
-                applyPid(p, b)
+                got = true                 // ECU có trả lời; giá trị có hợp lệ hay không do applyPid quyết định
+                applyPid(p, b, monoMs())
                 if (p.pid == "0D") updateGear()   // vừa có cặp vòng tua và tốc độ mới: tính số ngay, không chờ hết vòng
             }
             updateDerived()
-            if (dtcWant) { dtcWant = false; readDtc(t) }
             // Số thực tế theo chuẩn J1979 (PID A4): rất ít xe hỗ trợ, nếu không có thì dùng ước lượng
             if ("A4" in sup && a4Fail < 3 && n % 3 == 0) {
                 val r = soft(t, "01A4", 2000)
@@ -448,13 +489,14 @@ object ObdManager {
             updateGear()
             if (n % 10 == 0) {
                 soft(t, "ATRV", 2000)?.let { r ->
-                    Regex("[0-9]+\\.?[0-9]*").find(r)?.value?.toFloatOrNull()?.let { v -> _data.update { it.copy(volt = v) } }
+                    Regex("[0-9]+\\.?[0-9]*").find(r)?.value?.toFloatOrNull()?.takeIf { it in 5f..20f }?.let { v ->
+                        _data.update { it.copy(volt = v, samples = it.samples + ("volt" to PidSample(v, monoMs(), PidTtl.WATCH, "Adapter (ATRV)"))) }
+                    }
                 }
             }
             if (got) {
                 empty = 0
                 lastRxMs = System.currentTimeMillis()
-                _data.update { if (it.status == OK) it else it.copy(status = OK) }
             } else {
                 empty++
                 if (empty >= 6) st("ECU chưa trả dữ liệu (bật điện hoặc nổ máy)")
@@ -462,7 +504,26 @@ object ObdManager {
                 if (empty >= EMPTY_LIMIT) throw IOException("không có dữ liệu, khởi tạo lại adapter")
                 delay(300)
             }
+            refreshState(monoMs())
+            if (dtcWant) { dtcWant = false; readDtc(t) }   // đọc mất vài giây nên làm sau khi đã chốt trạng thái vòng này
             n++
+        }
+    }
+
+    private const val DISPLAY_GRACE_MS = 6_000L
+
+    /** Sau mỗi vòng: bỏ giá trị quá hạn; chỉ báo "đã kết nối" khi cả vòng tua lẫn tốc độ còn mới. */
+    internal fun refreshState(now: Long) {
+        _data.update { d ->
+            val e = d.expired(now)
+            val rpm = d.samples["rpm"]
+            val spd = d.samples["speed"]
+            when {
+                // màn hình chính cho trễ gấp đôi (adapter chậm không bị chớp "--"); cảnh báo và Trip vẫn dùng hạn 3 giây
+                rpm != null && spd != null && now - rpm.atMs <= DISPLAY_GRACE_MS && now - spd.atMs <= DISPLAY_GRACE_MS -> e.copy(status = OK, link = e.link.on(ObdEvent.DATA))
+                d.link == ObdLink.DATA -> e.copy(status = "OBD: dữ liệu quá hạn", link = e.link.on(ObdEvent.DATA_EXPIRED))
+                else -> e
+            }
         }
     }
 
@@ -473,11 +534,12 @@ object ObdManager {
     private var gearNullSince = 0L
 
     // Tốc độ dùng để tính số: ưu tiên tốc độ từ ECU; nếu ECU báo thấp mà GPS thấy xe đang chạy thì dùng GPS
-    private fun speedForGear(d: ObdData): Float {
-        if (d.speed >= 5) return d.speed.toFloat()
+    private fun speedForGear(d: ObdData, now: Long): Float {
+        val obdSpeed = if (d.samples["speed"]?.fresh(now) == false) 0 else d.speed
+        if (obdSpeed >= 5) return obdSpeed.toFloat()
         val l = LocationHolder.loc.value
         if (l != null && hasFix(l) && l.hasSpeed() && l.speed > 2.5f) return l.speed * 3.6f
-        return d.speed.toFloat()
+        return obdSpeed.toFloat()
     }
 
     // Tỉ lệ vòng tua / tốc độ (vòng/phút trên mỗi km/h) mong đợi ở số g, có tính hiệu chỉnh trong Cài đặt
@@ -498,11 +560,12 @@ object ObdManager {
             return
         }
         if (GEAR.isEmpty()) return   // hồ sơ chung không có bảng tỉ số: chỉ dùng số đọc trực tiếp từ xe (nếu có)
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = monoMs()
         val d = _data.value
-        val spd = speedForGear(d)
-        if (spd >= 10f && d.rpm >= 600) {
-            val k = d.rpm / spd.toDouble()
+        val rpmNow = if (d.samples["rpm"]?.fresh(now) == false) 0 else d.rpm
+        val spd = speedForGear(d, now)
+        if (spd >= 10f && rpmNow >= 600) {
+            val k = rpmNow / spd.toDouble()
             kEma = if (kEma <= 0.0) k else kEma * 0.4 + k * 0.6
             var best = 1
             var bestErr = 9.0
@@ -552,12 +615,21 @@ object ObdManager {
         return null
     }
 
-    private fun applyPid(p: Pid, b: List<Int>) {
+    internal fun applyResponse(pid: String, raw: String, now: Long) {
+        val p = PIDS.firstOrNull { it.pid == pid } ?: return
+        applyPid(p, parse(raw, pid) ?: return, now)
+    }
+
+    private fun applyPid(p: Pid, b: List<Int>, now: Long) {
         if (b.size < p.n) return
+        val ttl = PidTtl.of(p.key)
+        fun sample(v: Float) = PidSample(v, now, ttl, "OBD")
+        // 0x78: byte A là mặt nạ cảm biến được hỗ trợ; bit 0 = cảm biến 1 (2 byte B, C)
+        if (p.key == "egt" && (b[0] and 1) == 0) return
         if (p.key == "status") {
             val mil = if ((b[0] and 0x80) != 0) 1f else 0f
             val dtc = (b[0] and 0x7F).toFloat()
-            _data.update { it.copy(ex = it.ex + mapOf("mil" to mil, "dtc" to dtc)) }
+            _data.update { it.copy(ex = it.ex + mapOf("mil" to mil, "dtc" to dtc), samples = it.samples + ("status" to sample(dtc))) }
             return
         }
         var v: Float = try { p.f(b) } catch (e: Exception) { return }
@@ -585,7 +657,9 @@ object ObdManager {
             "speed" -> if (v > 300f) return
         }
         _data.update { d ->
-            val n = d.copy(ex = d.ex + (p.key to v))
+            var s = d.samples + (p.key to sample(v))
+            if (p.key == "map") s = s + ("boost" to sample(((v - baro) / 100f).coerceAtLeast(0f)))
+            val n = d.copy(ex = d.ex + (p.key to v), samples = s)
             when (p.key) {
                 "rpm" -> n.copy(rpm = v.roundToInt())
                 "speed" -> n.copy(speed = v.roundToInt())
@@ -621,18 +695,22 @@ object ObdManager {
             }
             val fr = ex["fuelRate"]
             if (fr != null && d.speed >= 5) extra["lper100"] = fr / d.speed * 100f
-            d.copy(load = load?.roundToInt()?.coerceIn(0, 100) ?: d.load, ex = ex + extra)
+            // Thanh tải mang đúng thời điểm của PID đã dùng để tính nó
+            val from = when (loadSource) {
+                1 -> "load04"
+                2 -> if (pedal != null) "pedal" else "load04"
+                3 -> if (tq != null) "torque" else "load04"
+                else -> if (tq != null) "torque" else if (pedal != null) "pedal" else "load04"
+            }
+            val src = d.samples[from]
+            val samples = if (load != null && src != null) d.samples + ("load" to src.copy(value = load.coerceIn(0f, 100f))) else d.samples
+            d.copy(load = load?.roundToInt()?.coerceIn(0, 100) ?: d.load, ex = ex + extra, samples = samples)
         }
     }
 
     fun parse(raw: String, p: String): List<Int>? {
-        for (line in raw.split('\r', '\n')) {
-            val c = line.trim().replace(" ", "")
-            if (c.startsWith("41$p", ignoreCase = true)) {
-                return c.substring(4).chunked(2).mapNotNull { it.toIntOrNull(16) }
-            }
-        }
-        return null
+        val m = elmMessages(raw).firstOrNull { it.startsWith("41" + p.uppercase()) } ?: return null
+        return m.substring(4).chunked(2).filter { it.length == 2 }.map { it.toInt(16) }
     }
 
     // Socket nối hỏng PHẢI được đóng: bỏ sót sẽ cạn kênh RFCOMM của Android, sau đó không nối lại được cho tới khi khởi động lại máy

@@ -22,6 +22,8 @@ Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho
 - **Hình nền và khung:** hình nền đen, địa hình, chuyển màu hoặc ảnh riêng (không áp dụng cho trang 1); độ trong suốt khung 5 mức; hình khung vát góc, bo tròn, lục giác hoặc vuông.
 - **Biểu tượng ứng dụng:** bộ biểu tượng Navara đồng nhất, biểu tượng gốc một màu trắng, hoặc xanh kết hợp trắng theo tông đồng hồ xe.
 - **Trang thông số OBD:** lưới mọi thông số xe báo hỗ trợ, giá trị đỉnh, thanh báo sang số; chọn kiểu hiển thị (thẻ, số, kim, cung, thanh, số điện tử, đồ thị) và số cột 3 đến 6.
+- **Máy tính hành trình:** quãng đường, thời gian lái, tốc độ trung bình / lớn nhất, lịch sử chuyến (tốc độ từ OBD, không có thì GPS).
+- **Sức khoẻ xe:** trạng thái kết nối, điện áp, nhiệt độ, tải động cơ kèm độ mới của dữ liệu, đọc mã lỗi OBD-II (không xoá mã).
 - **Bản đồ:** chọn MapLibre + MapTiler (cảnh báo giới hạn tốc độ và camera), OSM đơn giản hoặc **MapLibre + Goong** (người dùng nhập khoá Goong); xoay theo hướng xe, nghiêng 3D; nút khoá / mở khoá cảm ứng để kéo và zoom bản đồ bằng tay; thanh dock trong suốt.
 - **Dẫn đường:** tìm địa điểm (có nút Dán địa chỉ hoặc liên kết từ Google Maps và nút sao chép địa chỉ), vẽ tuyến, chỉ dẫn rẽ bằng tiếng Việt, đọc bằng giọng nói, tự tính lại đường khi đi lệch.
 - **Nhạc:** tên bài, ảnh bìa, thông số âm thanh, hiệu ứng phổ và điều khiển trình phát đang chạy.
