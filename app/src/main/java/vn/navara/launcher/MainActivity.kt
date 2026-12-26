@@ -2,7 +2,6 @@
 
 package vn.navara.launcher
 
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -575,7 +574,7 @@ private fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: 
     val obdOk = obd.status == ObdManager.OK
     val temp = if (ww != null) "${ww!!.temp}°C" else "--"
     val line = weatherLine(ww)
-    val rpm = smoothRpm(obd.rpm)
+    val rpm = smoothF(obd.rpm.toFloat(), 200)
     val boost = smoothF(obd.boost ?: 0f, 240)
     val load = smoothF((obd.load ?: 0).toFloat(), 240)
     val heading = rememberHeading()
@@ -632,7 +631,7 @@ private fun HomeDigital(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav
     val spd = (if (ok) obd.speed else g.kmh).coerceIn(0, 999)
     val off = t.ink.copy(alpha = 0.08f)
     val mono = FontFamily.Monospace
-    val rpmShow = smoothRpm(obd.rpm).roundToInt().coerceIn(0, 9999)
+    val rpmShow = smoothF(obd.rpm.toFloat(), 200).roundToInt().coerceIn(0, 9999)
     val boost = smoothF(obd.boost ?: 0f, 240)
     val temp = if (w != null) "${w!!.temp}°C" else "--"
     Column(Modifier.fillMaxSize().padding(12.dp)) {
@@ -946,21 +945,12 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                     }
                 }
             }
-            MapChip(
-                ovBg,
-                Modifier.align(Alignment.TopStart).padding(10.dp)
-                    .clickable(enabled = !g.on) { open(ctx, Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
-                if (l != null) t.green else null
-            ) {
-                Text("VỊ TRÍ HIỆN TẠI", color = ovInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    when {
-                        !g.on -> "GPS tắt – chạm để bật"
-                        l != null -> "%.5f, %.5f".format(l.latitude, l.longitude)
-                        else -> "Đang tìm GPS…"
-                    },
-                    color = ovInk, fontSize = 17.sp
-                )
+            if (!g.on) {
+                MapChip(
+                    ovBg,
+                    Modifier.align(Alignment.TopStart).padding(10.dp)
+                        .clickable { open(ctx, Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                ) { Text("GPS tắt – chạm để bật", color = ovInk, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
             // Nút đổi nhanh: màu bản đồ sáng/tối và hướng bản đồ (Bắc ở trên / theo hướng xe)
             Row(
@@ -990,18 +980,6 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                 }
                 MapBtn(ovBg, ovInk, { update(t.p.copy(mapStyle = if (mapDark) 1 else 2)) }) {
                     Icon(if (mapDark) Icons.Filled.LightMode else Icons.Filled.DarkMode, null, tint = ovInk, modifier = Modifier.size(30.dp))
-                }
-                // Nút 2D / 3D: 3D nghiêng bản đồ để nhìn xa phía trước (bản đồ MapLibre); hướng bản đồ chỉnh trong Cài đặt
-                val tilt = t.p.mapTilt
-                Row(Modifier.height(54.dp).clip(RoundedCornerShape(12.dp)).border(2.dp, ovInk, RoundedCornerShape(12.dp)).background(ovBg)) {
-                    listOf("2D", "3D").forEachIndexed { i, label ->
-                        val on = (i == 1) == tilt
-                        Box(
-                            Modifier.fillMaxHeight().background(if (on) t.accent else Color.Transparent)
-                                .clickable { update(t.p.copy(mapTilt = i == 1)) }.padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text(label, color = if (on) t.onAccent else ovInk, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-                    }
                 }
             }
             if (lim != null) SpeedSign(lim, flash, Modifier.align(Alignment.TopEnd).padding(10.dp))
@@ -1046,7 +1024,7 @@ fun openPlayerApp(ctx: Context, c: MediaController?) {
     open(ctx, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
 }
 
-// Trang 4: chỉ chơi nhạc. Trái: ảnh album + thông số file. Phải: bài đang phát + điều khiển. Dưới cùng: spectrum.
+// Trang 4: chỉ chơi nhạc. Trái: ảnh album + thông số file. Phải: bài đang phát + điều khiển.
 @Composable
 fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
     val ctx = LocalContext.current
@@ -1161,8 +1139,6 @@ fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
                 Text(mmss(media.pos) + " / " + mmss(media.dur), color = Muted, fontSize = 17.sp)
             }
         }
-        // ---- Dưới cùng: spectrum (hiệu ứng mô phỏng) ----
-        Spectrum(media.playing, Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp, vertical = 4.dp), bands = 28, segs = 6, gap = 3f)
         BottomBar(nav, null, false, Modifier.fillMaxWidth())
     }
 }
@@ -1191,55 +1167,6 @@ fun Topo(modifier: Modifier, line: Color, route: Color?) {
                 cubicTo(w * 0.8f, h * 0.4f, w * 0.85f, h * 0.2f, w * 0.95f, 0f)
             }
             drawPath(rp, route, style = Stroke(6f, cap = StrokeCap.Round))
-        }
-    }
-}
-
-// Hiệu ứng thanh phổ âm thanh (11 dải x 12 vạch). Chạy khi đang phát nhạc, hạ xuống khi tạm dừng.
-// Đây là hiệu ứng mô phỏng; muốn phổ thật cần quyền RECORD_AUDIO + android.media.audiofx.Visualizer.
-@Composable
-fun Spectrum(playing: Boolean, modifier: Modifier, bands: Int = 11, segs: Int = 12, gap: Float = 5f) {
-    val shape = floatArrayOf(0.70f, 0.95f, 0.95f, 0.90f, 0.80f, 0.65f, 0.60f, 0.62f, 0.45f, 0.35f, 0.35f)
-    val level = remember { FloatArray(bands) }
-    val target = remember { FloatArray(bands) }
-    var tick by remember { mutableStateOf(0L) }
-    LaunchedEffect(playing) {
-        val rnd = java.util.Random()
-        var last = 0L
-        while (true) {
-            withFrameNanos { n ->
-                if (n - last > 110_000_000L) {
-                    last = n
-                    for (i in 0 until bands) target[i] = if (playing) shape[i * shape.size / bands] * (0.30f + 0.70f * rnd.nextFloat()) else 0f
-                }
-                for (i in 0 until bands) {
-                    val d = target[i] - level[i]
-                    level[i] += d * (if (d > 0) 0.35f else 0.10f)
-                }
-                tick = n
-            }
-            // Đã dừng nhạc và các vạch hạ hết: nghỉ vẽ, không bắt máy dựng 60 khung mỗi giây
-            if (!playing && level.all { it < 0.01f }) break
-        }
-    }
-    val lit0 = Acc2
-    val th = LocalTheme.current
-    val offCol = if (th.mono != 0) th.ink.copy(alpha = 0.08f) else Color(0xFF1B120A)
-    Canvas(modifier) {
-        tick.hashCode()
-        val bw = (size.width - gap * (bands - 1)) / bands
-        val sh = (size.height - gap * (segs - 1)) / segs
-        val hot = if (th.mono != 0) th.ink else Color(0xFFF2611A)
-        for (b in 0 until bands) {
-            val lit = Math.round(level[b] * segs)
-            for (s in 0 until segs) {
-                val x = b * (bw + gap)
-                val y = size.height - (s + 1) * sh - s * gap
-                val on = s < lit
-                val c = if (on) (if (s >= segs - 3) hot else lit0) else offCol
-                if (on) drawRoundRect(c.copy(alpha = 0.25f), Offset(x - 2f, y - 2f), Size(bw + 4f, sh + 4f), CornerRadius(5f))
-                drawRoundRect(c, Offset(x, y), Size(bw, sh), CornerRadius(3f))
-            }
         }
     }
 }

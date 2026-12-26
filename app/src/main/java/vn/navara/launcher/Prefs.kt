@@ -58,7 +58,7 @@ data class UiPrefs(
     val mapStyle: Int = 0,              // bản đồ trang 3: 0 theo giao diện, 1 luôn sáng, 2 luôn tối
     val skin: Int = 0,                  // bộ giao diện cho mọi trang: 0 đồng hồ xe, 5 HUD SU-35 Combat, 6 HUD Orange Sport, 7 HUD Cyberpunk (Robot 3, SciFi 4 và 1, 2 đã bỏ)
     val mapTheme: Int = 0,              // kiểu bản đồ MapTiler: 0 Streets, 1 OpenStreetMap, 2 Bright
-    val mapTilt: Boolean = false,       // nghiêng bản đồ 3D khi xoay theo hướng xe (MapLibre)
+    val mapTilt: Boolean = true,        // nghiêng bản đồ 3D khi xoay theo hướng xe (MapLibre)
     val carImg: Int = 0,                // hình xe ở trang 1: 0 ảnh Navara, 1 ảnh riêng, 2 khung dây, 3 bóng xe
     val carVer: Int = 0,                // tăng mỗi khi chọn ảnh xe riêng mới (để nạp lại ảnh)
     val gearStyle: Int = 0,             // cách hiện cấp số ở trang 1: 0 số thể thao, 1 ô cấp số
@@ -104,6 +104,10 @@ fun loadPrefs(c: Context): UiPrefs {
     if (s.getInt("ver", 0) < 2) {
         // Bản 0.3: biểu tượng xe mặc định là tam giác và bản đồ mặc định xoay theo hướng xe. Áp dụng một lần cho cả máy đã cài bản cũ.
         s.edit().putInt("mapMarker", 1).putBoolean("mapHeadingUp", true).putInt("ver", 2).apply()
+    }
+    if (s.getInt("ver", 0) < 3) {
+        // Bản 0.35: nút 2D/3D chuyển vào Cài đặt, bản đồ mặc định 3D. Áp dụng một lần, sau đó giữ theo người dùng chọn.
+        s.edit().putBoolean("mapTilt", true).putInt("ver", 3).apply()
     }
     // Đã bỏ trợ lý AI: xoá khoá API còn lưu trên máy
     if (s.contains("geminiKey") || s.contains("aiCfg")) s.edit().remove("geminiKey").remove("aiCfg").remove("geminiModel").remove("aiProvider").apply()

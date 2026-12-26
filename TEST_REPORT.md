@@ -1,3 +1,14 @@
+# Báo cáo kiểm thử (0.35)
+
+| Hạng mục 0.35 | Kết quả |
+|---|---|
+| Unit test JVM | PASS 141/141 |
+| Build Release (R8), ký bằng khoá phát hành | PASS, vân tay khớp `853ecf48…06f4` |
+| Emulator (bản debug): trang Bản đồ OSM không còn hộp vị trí / nút 2D/3D, trang Nhạc không còn phổ tần, Cài đặt có Góc nhìn bản đồ (3D) và nhóm Âm thanh | PASS |
+| Góc nghiêng 3D (cần khoá bản đồ), hai nút lối tắt âm thanh, vòng tua trên xe | NOT TESTED |
+
+Phần dưới là kết quả của các bản trước, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.34)
 
 ## Bổ sung cho 0.34

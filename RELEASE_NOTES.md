@@ -1,3 +1,10 @@
+### 0.35
+- **Vòng tua hiển thị như 0.31:** bỏ kim lò xo của 0.34 vì hạ tua bị chậm; vẫn giữ cách hỏi vòng tua dày hơn và hỏi nhanh.
+- **Trang Bản đồ:** bỏ hộp "Vị trí hiện tại" (chỉ còn nhắc khi GPS tắt); bỏ nút 2D/3D trên bản đồ, chọn trong Cài đặt > Bản đồ > Góc nhìn bản đồ. Mặc định 3D, kể cả máy đang dùng 2D (đổi một lần).
+- **Trang Nhạc:** bỏ hiệu ứng phổ tần để giảm tải vẽ.
+- **Âm thanh:** thêm lối tắt Cài đặt âm thanh và Tuỳ chọn nhà phát triển trong Cài đặt > Hệ thống.
+- Kiểm tra: 141 unit test đạt, build ký bằng khoá phát hành; Bản đồ, Nhạc, Cài đặt đã xem trên emulator (bản debug). **Chưa xác nhận trên xe.**
+
 ### 0.34
 **Vòng tua mượt và nhạy hơn.** Sửa hiện tượng kim / số vòng tua giật cục, phản hồi chậm ở 0.33.
 

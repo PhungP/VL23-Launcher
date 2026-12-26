@@ -708,7 +708,10 @@ fun SettingsScreen(
                         tg("Chỉ đường bằng Goong (tốn thêm lượt gọi)", p.goongRoute) { onChange(p.copy(goongRoute = it)) }
                     }
                     tg("Bản đồ xoay theo hướng xe", p.mapHeadingUp) { onChange(p.copy(mapHeadingUp = it)) }
-                    tg("Nghiêng 3D (nút 2D/3D)", p.mapTilt) { onChange(p.copy(mapTilt = it)) }
+                    choice(
+                        "Góc nhìn bản đồ", listOf("2D", "3D"), if (p.mapTilt) 1 else 0,
+                        "3D nghiêng bản đồ để nhìn xa phía trước (MapTiler, Goong, Google Maps). Bản đồ OSM đơn giản luôn là 2D."
+                    ) { onChange(p.copy(mapTilt = it == 1)) }
                     choice("Biểu tượng xe", listOf("Tam giác", "Xe bán tải"), if (p.mapMarker == 1) 0 else 1) { onChange(p.copy(mapMarker = if (it == 0) 1 else 0)) }
                     choice("Màu bản đồ", listOf("Theo giao diện", "Sáng", "Tối"), p.mapStyle) { onChange(p.copy(mapStyle = it)) }
                     tg("Đọc chỉ dẫn dẫn đường bằng giọng nói", p.navVoice) { onChange(p.copy(navVoice = it)) }
@@ -721,6 +724,15 @@ fun SettingsScreen(
                 if (sec == 3) Group("Cảnh báo giao thông") {
                     tg("Cảnh báo giới hạn tốc độ và camera", p.trafficAlert) { onChange(p.copy(trafficAlert = it)) }
                     tg("Âm báo khi cảnh báo", p.alertSound) { onChange(p.copy(alertSound = it)) }
+                }
+
+                if (sec == 4) Group("Âm thanh") {
+                    line("Cài đặt âm thanh của Android") { Btn("Mở") { open(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } }
+                    line("Tuỳ chọn nhà phát triển") { Btn("Mở") { open(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } }
+                    note(
+                        "Launcher không gắn hiệu ứng hay chỉnh sửa gì vào âm thanh của trình phát nhạc. Android trên Tbox không có công tắc chung để " +
+                            "ép âm thanh đi thẳng: hãy tắt EQ / hiệu ứng trong Cài đặt âm thanh (nếu máy có) và trong trình phát."
+                    )
                 }
 
                 if (sec == 4) Group("Hệ thống") {
