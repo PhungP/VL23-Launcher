@@ -140,7 +140,7 @@ fun HomeCluster(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
     val t = LocalTheme.current
     val ww by WeatherManager.state.collectAsState()
     val ok = obd.status == ObdManager.OK
-    val rpm = smoothF(obd.rpm.toFloat(), 200).roundToInt().coerceIn(0, 9999)
+    val rpm = smoothRpm(obd.rpm).roundToInt().coerceIn(0, 9999)
     val boost = smoothF(obd.boost ?: 0f, 240)
     val load = smoothF((obd.load ?: 0).toFloat(), 240).roundToInt()
     val temp = if (ww != null) "${ww!!.temp}°C" else "--"

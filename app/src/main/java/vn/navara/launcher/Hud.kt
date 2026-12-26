@@ -119,6 +119,7 @@ fun rememberHudData(obd: ObdData, media: MediaInfo, p: UiPrefs): HudData {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(5000) } }
     val ok = obd.status == ObdManager.OK
+    val rpmShow = smoothRpm(obd.rpm).toInt()
     val time = java.text.SimpleDateFormat("HH:mm", Locale.US).format(Date(now))
     val unit = p.tpmsUnit
     val wheels = TPMS_WHEELS.map { k -> tp[k]?.let { fmt(tpmsConv(it.bar, unit), tpmsDec(unit)) } ?: "--" }
@@ -134,7 +135,7 @@ fun rememberHudData(obd: ObdData, media: MediaInfo, p: UiPrefs): HudData {
         song = if (title.isEmpty()) "Chưa có nhạc đang phát" else title,
         songTime = if (title.isEmpty()) "--:-- / --:--" else mmss(media.pos) + " / " + mmss(media.dur),
         playing = media.playing,
-        rpm = if (ok) obd.rpm.toString() else "--",
+        rpm = if (ok) rpmShow.toString() else "--",
         shiftUp = ok && obd.rpm >= (Vehicles.current.rpmMax * 0.8f),
         speed = if (ok) obd.speed.toString() else "--",
         load = if (ok && obd.load != null) obd.load.toString() else "--",

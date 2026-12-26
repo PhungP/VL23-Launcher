@@ -90,7 +90,7 @@ fun HomeTile(
     val shown = if (raw != null && tpmsP) tpmsConv(raw, t.p.tpmsUnit) else raw
     val dec = if (tpmsP) tpmsDec(t.p.tpmsUnit) else m.dec
     val unitText = if (!has) "" else if (tpmsP) tpmsUnitLabel(t.p.tpmsUnit) else m.unit
-    val v = smoothF(shown ?: 0f, 220)
+    val v = if (key == "rpm") smoothRpm((shown ?: 0f).toInt()) else smoothF(shown ?: 0f, 220)
     val warn = raw != null && tileWarn(m, raw, t.p)
     val range = metricRange(m, t.p.tpmsUnit)
     val lo = range.first

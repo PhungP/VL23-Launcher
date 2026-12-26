@@ -435,6 +435,7 @@ object ObdManager {
         var fails = 0
         var empty = 0
         var watch = 0
+        var quick = true
         while (true) {
             val lp = loadPid(sup)
             val core = listOf("0C", "0D", "0B", lp)
@@ -463,8 +464,10 @@ object ObdManager {
                 rr = (rr + 1) % rest.size
             }
             var got = false
-            for (p in list) {
-                val r = soft(t, "01" + p.pid, 3000)
+            for (p in interleaveRpm(list)) {
+                var r = soft(t, pidCommand(p.pid, quick), 3000)
+                // Adapter không hiểu số "1" ở cuối lệnh thì trả "?": bỏ cách hỏi nhanh và hỏi lại kiểu thường
+                if (quick && r?.contains('?') == true) { quick = false; r = soft(t, pidCommand(p.pid, false), 3000) }
                 if (r == null) {
                     if (++fails >= 6) throw IOException("không phản hồi")
                     continue
@@ -508,6 +511,20 @@ object ObdManager {
             if (dtcWant) { dtcWant = false; readDtc(t) }   // đọc mất vài giây nên làm sau khi đã chốt trạng thái vòng này
             n++
         }
+    }
+
+    // PID chắc chắn trả lời gọn trong một khung
+    private val ONE_FRAME = setOf("04", "05", "06", "07", "0B", "0C", "0D", "0E", "0F", "10", "11", "2F", "33", "42",
+        "45", "46", "47", "49", "4A", "5C", "5E", "61", "62", "63")
+
+    /** Thêm "1" vào cuối lệnh: ELM327 trả ngay khi nhận đủ một phản hồi, không chờ hết thời gian đợi ECU khác. */
+    internal fun pidCommand(pid: String, quick: Boolean) = "01" + pid + if (quick && pid in ONE_FRAME) "1" else ""
+
+    /** Chen thêm vòng tua sau mỗi hai lệnh khác để kim được cập nhật đều, không phải chờ hết cả vòng hỏi. */
+    internal fun <T> interleaveRpm(list: List<T>): List<T> {
+        if (list.size < 3) return list
+        val rpm = list.first()
+        return list.chunked(2).flatMapIndexed { i, pair -> if (i == 0) pair else listOf(rpm) + pair }
     }
 
     private const val DISPLAY_GRACE_MS = 6_000L

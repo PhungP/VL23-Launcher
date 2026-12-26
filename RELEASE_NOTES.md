@@ -1,3 +1,11 @@
+### 0.34
+**Vòng tua mượt và nhạy hơn.** Sửa hiện tượng kim / số vòng tua giật cục, phản hồi chậm ở 0.33.
+
+- **Hỏi vòng tua dày hơn:** chen thêm vòng tua sau mỗi hai lệnh khác.
+- **Hỏi nhanh:** với các thông số trả lời ngắn, app báo adapter ELM327 trả ngay khi có phản hồi. Adapter trả "?" thì app quay về cách hỏi cũ.
+- **Kim chạy liên tục:** vòng tua được làm mượt giữa hai lần đọc ở trang chủ, trang OBD và HUD; số làm tròn đến 10 vòng/phút.
+- Kiểm tra: 141 unit test đạt, build ký bằng khoá phát hành; phần hiển thị chạy thử trên emulator bằng dữ liệu giả. **Chưa xác nhận trên xe; phần hỏi nhanh chưa thử với adapter thật.**
+
 ### 0.33
 **Độ tin cậy dữ liệu OBD, Máy tính hành trình và Sức khoẻ xe (bản đầu).**
 

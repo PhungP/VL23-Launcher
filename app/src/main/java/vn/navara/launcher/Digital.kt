@@ -2,6 +2,9 @@ package vn.navara.launcher
 
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.derivedStateOf
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
@@ -66,6 +69,15 @@ fun SevenSeg(text: String, height: Dp, on: Color, off: Color, modifier: Modifier
 fun smoothF(v: Float, ms: Int = 260): Float {
     val s by animateFloatAsState(v, tween(ms, easing = LinearOutSlowInEasing), label = "smooth")
     return s
+}
+
+// Vòng tua: ECU chỉ trả số mới vài lần mỗi giây nên dùng lò xo, kim giữ được đà giữa hai lần đọc thay vì chạy rồi khựng.
+// Làm tròn 10 vòng/phút để số đỡ nhấp nháy và màn hình chỉ vẽ lại khi giá trị hiển thị đổi.
+@Composable
+fun smoothRpm(v: Int): Float {
+    val s = animateFloatAsState(v.toFloat(), spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 5f), label = "rpm")
+    val shown by remember { derivedStateOf { (s.value / 10f).roundToInt() * 10f } }
+    return shown
 }
 
 // Đồng hồ giờ kiểu điện tử "HH:MM" bằng số 7 đoạn, hai chấm nháy mỗi giây

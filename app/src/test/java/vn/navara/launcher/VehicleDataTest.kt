@@ -125,4 +125,15 @@ class VehicleDataTest {
         ObdManager.refreshState(510_000)
         assertEquals(1726, ObdManager.data.value.rpm)                    // không biến thành 0
     }
+
+    @Test fun rpmIsAskedAgainAfterEveryTwoOtherRequests() {
+        assertEquals(listOf("rpm", "spd", "rpm", "map", "iat", "rpm", "x"), ObdManager.interleaveRpm(listOf("rpm", "spd", "map", "iat", "x")))
+        assertEquals(listOf("rpm", "spd"), ObdManager.interleaveRpm(listOf("rpm", "spd")))
+    }
+
+    @Test fun onlySingleFramePidsUseTheQuickForm() {
+        assertEquals("010C1", ObdManager.pidCommand("0C", true))
+        assertEquals("010C", ObdManager.pidCommand("0C", false))
+        assertEquals("0178", ObdManager.pidCommand("78", true))
+    }
 }

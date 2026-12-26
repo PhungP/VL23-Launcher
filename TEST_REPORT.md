@@ -1,3 +1,15 @@
+# Báo cáo kiểm thử (0.34)
+
+## Bổ sung cho 0.34
+| Hạng mục | Kết quả |
+|---|---|
+| Unit test JVM | PASS 141/141 (thêm: thứ tự hỏi xen vòng tua, lệnh hỏi nhanh) |
+| Build Release (R8), ký bằng khoá phát hành | PASS, vân tay khớp `853ecf48…06f4` |
+| Emulator: vòng tua chạy qua giá trị trung gian, không crash (bản debug, dữ liệu Torque giả, trước khi đổi số phiên bản) | PASS |
+| Hỏi nhanh và lịch hỏi mới trên adapter thật, độ mượt trên xe | NOT TESTED |
+
+Phần dưới là kết quả của 0.33, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.33)
 
 Ngày: 2026-12-26. Emulator API 37, màn 2400x1080. Không có phần cứng xe.

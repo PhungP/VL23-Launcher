@@ -157,9 +157,9 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-            ShiftBar(smoothF(if (ok) obd.rpm.toFloat() else 0f, 200).toInt())
+            ShiftBar(smoothRpm(if (ok) obd.rpm else 0).toInt())
             Spacer(Modifier.height(6.dp))
-            val rpmShow = smoothF(obd.rpm.toFloat(), 200).roundToInt().coerceIn(0, 9999)
+            val rpmShow = smoothRpm(obd.rpm).roundToInt().coerceIn(0, 9999)
             if (digital) {
                 val segOff = t.ink.copy(alpha = 0.08f)
                 val mono = FontFamily.Monospace

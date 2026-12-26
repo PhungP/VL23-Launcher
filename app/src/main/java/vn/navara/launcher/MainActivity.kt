@@ -575,7 +575,7 @@ private fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: 
     val obdOk = obd.status == ObdManager.OK
     val temp = if (ww != null) "${ww!!.temp}°C" else "--"
     val line = weatherLine(ww)
-    val rpm = smoothF(obd.rpm.toFloat(), 200)
+    val rpm = smoothRpm(obd.rpm)
     val boost = smoothF(obd.boost ?: 0f, 240)
     val load = smoothF((obd.load ?: 0).toFloat(), 240)
     val heading = rememberHeading()
@@ -632,7 +632,7 @@ private fun HomeDigital(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav
     val spd = (if (ok) obd.speed else g.kmh).coerceIn(0, 999)
     val off = t.ink.copy(alpha = 0.08f)
     val mono = FontFamily.Monospace
-    val rpmShow = smoothF(obd.rpm.toFloat(), 200).roundToInt().coerceIn(0, 9999)
+    val rpmShow = smoothRpm(obd.rpm).roundToInt().coerceIn(0, 9999)
     val boost = smoothF(obd.boost ?: 0f, 240)
     val temp = if (w != null) "${w!!.temp}°C" else "--"
     Column(Modifier.fillMaxSize().padding(12.dp)) {
