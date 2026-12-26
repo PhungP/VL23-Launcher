@@ -17,27 +17,20 @@ Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe là
 
 ## Tính năng
 
-- **Hồ sơ xe:** chọn đúng dòng xe (hãng, model, năm) để tự đổi giao diện, ảnh xe, thông số OBD và PID, bảng tỉ số hộp số. Hiện có Nissan Navara 2023 VL, Honda Accord 2015 Thái Lan và hai hồ sơ chung.
-- **Trang 1 (trang chủ):** hình xe ở giữa, 2 đến 10 ô thông số OBD (mặc định 6), thanh trên cùng (giờ, thời tiết, hướng đi, nhạc đang phát) và cấp số hiện hành.
-- **Tùy chọn trang 1:**
-  - Hình xe: ảnh Navara, ảnh riêng của bạn, khung dây hoặc bóng xe (vẽ vector).
-  - Ô thông số: số ô từ 2 đến 10, mỗi ô chọn trong hơn 40 thông số (vòng tua, tải, nhiệt độ nước, boost, khí nạp, điện áp, chân ga, mô-men, công suất, EGT, lambda, áp suất rail, tốc độ và độ cao GPS, áp suất và nhiệt độ lốp TPMS...), có biểu tượng riêng.
-  - Độ dày viền ô thông số (không viền, mảnh, vừa, dày, rất dày) và chiều cao ô (rất thấp đến đầy hàng).
-  - Kiểu hiển thị kiểu Torque Pro: số, đồng hồ kim, đồng hồ cung, thanh, số điện tử 7 đoạn, đồ thị; chọn mặc định hoặc riêng từng ô.
-  - Cấp số: **Số thể thao** (một chữ số to, nghiêng) hoặc **Ô cấp số**.
-  - Màu chữ, màu viền hộp và màu số cấp chọn tự do trong 8 màu.
-  - Sắp xếp kiểu Torque Pro (Cài đặt > Hình nền và khung > Sắp xếp các ô ở trang 1): kéo ô để đổi chỗ, kéo ô vuông ở góc để đổi cỡ, chạm ô để chọn thông số, kiểu hiển thị và cỡ riêng.
-- **Giao diện:** ba bộ **Đồng hồ**, **Robot**, **SciFi**; chỉnh cỡ chữ, kích thước biểu tượng, thứ tự các trang. Chọn màn hình của xe: 800×480 (Navara) hoặc 1280×720 (Honda Accord).
-- **TPMS:** đọc cảm biến áp suất lốp mua ngoài qua Bluetooth (họ cảm biến nắp van TPMS1_...TPMS4_...), hiện áp suất và nhiệt độ từng lốp ở trang 1, cảnh báo khi ngoài ngưỡng.
-- **Hình nền và khung:** hình nền đen, địa hình, chuyển màu hoặc ảnh riêng (không áp dụng cho trang 1); độ trong suốt khung 5 mức; hình khung vát góc, bo tròn, lục giác hoặc vuông.
-- **Biểu tượng ứng dụng:** bộ biểu tượng Navara đồng nhất, biểu tượng gốc một màu trắng, hoặc xanh kết hợp trắng theo tông đồng hồ xe.
-- **Trang thông số OBD:** lưới mọi thông số xe báo hỗ trợ, giá trị đỉnh, thanh báo sang số; chọn kiểu hiển thị (thẻ, số, kim, cung, thanh, số điện tử, đồ thị) và số cột 3 đến 6.
-- **Máy tính hành trình:** quãng đường, thời gian lái, tốc độ trung bình / lớn nhất, lịch sử chuyến (tốc độ từ OBD, không có thì GPS).
-- **Sức khoẻ xe:** trạng thái kết nối, điện áp, nhiệt độ, tải động cơ kèm độ mới của dữ liệu, đọc mã lỗi OBD-II (không xoá mã).
-- **Bản đồ:** chọn MapLibre + MapTiler (cảnh báo giới hạn tốc độ và camera), OSM đơn giản hoặc **MapLibre + Goong** (người dùng nhập khoá Goong); xoay theo hướng xe, nghiêng 3D; nút khoá / mở khoá cảm ứng để kéo và zoom bản đồ bằng tay; thanh dock trong suốt.
-- **Dẫn đường:** tìm địa điểm (có nút Dán địa chỉ hoặc liên kết từ Google Maps và nút sao chép địa chỉ), vẽ tuyến, chỉ dẫn rẽ bằng tiếng Việt, đọc bằng giọng nói, tự tính lại đường khi đi lệch.
-- **Nhạc:** tên bài, ảnh bìa, thông số âm thanh, hiệu ứng phổ và điều khiển trình phát đang chạy.
-- **Cập nhật trực tuyến:** kiểm tra và cài bản mới từ GitHub Releases ngay trong Cài đặt.
+- **Hồ sơ xe:** chọn dòng xe để tự đổi giao diện, ảnh xe, thông số OBD và PID, bảng tỉ số hộp số. Có Nissan Navara 2023 VL, Honda Accord 2015 Thái Lan và hai hồ sơ chung.
+- **Trang chủ:** hình xe ở giữa, 2 đến 10 ô thông số OBD (mặc định 6), thanh trên cùng (giờ, thời tiết, hướng đi, nhạc đang phát) và cấp số ước lượng. Chọn được thông số, kiểu hiển thị (số, kim, cung, thanh, số điện tử, đồ thị), cỡ và vị trí từng ô.
+- **Giao diện:** bộ **Đồng hồ** và ba bộ HUD toàn màn hình **SU-35**, **Orange**, **Cyber**; chỉnh cỡ chữ, biểu tượng, hình nền, hình khung, thứ tự trang; hai cỡ màn hình 800×480 và 1280×720.
+- **OBD:** nối trực tiếp adapter ELM327 (Bluetooth thường hoặc BLE), hoặc nhận dữ liệu từ Torque Pro. Dữ liệu cũ được hiện là "--" thay vì giữ số cũ.
+- **Trang thông số OBD:** lưới các thông số xe trả về, giá trị đỉnh, thanh báo sang số.
+- **Máy tính hành trình:** quãng đường, thời gian lái, tốc độ trung bình và lớn nhất, lịch sử chuyến.
+- **Sức khoẻ xe và cảnh báo:** trạng thái kết nối, điện áp, nhiệt độ, độ mới của dữ liệu; cảnh báo xe theo dữ liệu đo thật; đọc mã lỗi OBD-II (không xoá mã, không gửi lệnh điều khiển xe).
+- **TPMS:** đọc cảm biến áp suất lốp Bluetooth mua ngoài (họ TPMS1_…TPMS4_), cảnh báo khi ngoài ngưỡng.
+- **Bản đồ:** MapLibre + MapTiler, MapLibre + Goong, Google Maps hoặc OSM đơn giản. Với MapLibre + MapTiler hoặc Goong: bảng màu ngày / đêm, nghiêng 3D (mặc định), xoay theo hướng xe.
+- **Điều khiển bản đồ:** tìm đường, tắt/bật tiếng và phóng to / thu nhỏ ở bên trái, gần người lái; khoá bản đồ, sáng/tối, mở ứng dụng bản đồ ở bên phải. Mở khoá để kéo bản đồ, bấm **Về vị trí xe** để bám theo xe lại.
+- **Dẫn đường:** tìm địa điểm (dán được địa chỉ hoặc liên kết Google Maps), vẽ tuyến, chỉ dẫn rẽ và giọng nói tiếng Việt, tự tính lại đường; cảnh báo giới hạn tốc độ và camera.
+- **Nhạc:** tên bài, ảnh bìa, thông số file, điều khiển trình phát đang chạy; lối tắt tới cài đặt âm thanh của Android.
+- **Điện thoại và ứng dụng:** trang gọi điện (danh bạ, cuộc gọi gần đây) và trang danh sách ứng dụng.
+- **Hệ thống:** tự khởi động cùng Tbox, nhật ký sự cố, cập nhật trực tuyến từ GitHub Releases.
 
 ## Yêu cầu
 
@@ -52,6 +45,8 @@ Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe là
 3. Mở Cài đặt của ứng dụng, đặt VL23 Launcher làm màn hình chính mặc định và cấp các quyền được liệt kê (vị trí, hiện trên ứng dụng khác, đọc nhạc đang phát).
 
 ## Lịch sử thay đổi
+
+Các bản từ 0.29 trở đi xem ở [RELEASE_NOTES.md](RELEASE_NOTES.md) và [Releases](https://github.com/PhungP/VL23-Launcher/releases). Dưới đây là lịch sử đến 0.28; một số tính năng nêu trong đó (ví dụ trợ lý AI) đã được bỏ ở bản sau.
 
 ### 0.9
 - Đổi tên ứng dụng thành VL23 Launcher.
@@ -178,7 +173,7 @@ Quy tắc phát hành:
 
 ## Dẫn đường và bản đồ
 
-- Bản đồ vector dùng MapLibre với tile của MapTiler Cloud (dữ liệu OpenStreetMap). Nhập khóa API MapTiler miễn phí trong **Cài đặt > Bản đồ**, hoặc khai báo `MAPTILER_KEY` trong `gradle.properties` khi build. Không có khóa thì app dùng bản đồ OSM đơn giản và không có dẫn đường.
+- Bản đồ vector dùng MapLibre với tile của MapTiler Cloud (dữ liệu OpenStreetMap). Nhập khóa API MapTiler miễn phí trong **Cài đặt > Bản đồ**, hoặc khai báo `MAPTILER_KEY` trong `gradle.properties` khi build. Không có khóa thì app dùng bản đồ OSM đơn giản và không có dẫn đường. Công cụ Google Maps cần khóa Maps JavaScript API của bạn.
 - Dẫn đường dùng Nominatim (tìm địa điểm) và máy chủ OSRM demo công cộng (tính đường). Cả hai chỉ phù hợp dùng cá nhân với lưu lượng nhỏ.
 - Giọng nói dùng bộ đọc tiếng Việt có sẵn của máy; cần cài dữ liệu giọng tiếng Việt cho Text-to-speech.
 
