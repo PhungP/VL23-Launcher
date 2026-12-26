@@ -5,6 +5,16 @@ Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho
 - **Nhà phát triển:** Phan Kim Phụng
 - **Mã nguồn và bản phát hành:** https://github.com/PhungP/VL23-Launcher
 
+## Hình ảnh minh hoạ
+
+Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe là **dữ liệu giả lập**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
+
+| Trang chủ | Thông số OBD |
+|---|---|
+| ![Trang chủ](docs/screenshots/home.jpg) | ![Thông số OBD](docs/screenshots/obd.jpg) |
+| **Bản đồ ban ngày** | **Bản đồ ban đêm** |
+| ![Bản đồ ban ngày](docs/screenshots/map-day.jpg) | ![Bản đồ ban đêm](docs/screenshots/map-night.jpg) |
+
 ## Tính năng
 
 - **Hồ sơ xe:** chọn đúng dòng xe (hãng, model, năm) để tự đổi giao diện, ảnh xe, thông số OBD và PID, bảng tỉ số hộp số. Hiện có Nissan Navara 2023 VL, Honda Accord 2015 Thái Lan và hai hồ sơ chung.
