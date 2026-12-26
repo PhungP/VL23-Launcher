@@ -7,7 +7,7 @@ Ngày: 2026-12-26. Emulator API 37, màn 2400x1080. Không có phần cứng xe.
 | Hạng mục | Kết quả | Ghi chú |
 |---|---|---|
 | Build Debug | PASS | |
-| Build Release (R8, **chưa ký**) | PASS | `VL23_NO_GRADLE_SIGN=1`; bản release chưa được chạy thử |
+| Build Release (R8), ký bằng khoá phát hành | PASS | `release.sh`, vân tay chứng chỉ khớp `853ecf48…06f4`; bản release chưa được chạy thử |
 | Unit test JVM | PASS 139/139 | gồm timestamp riêng từng PID, PID hết hạn độc lập, PID không hỗ trợ, cảnh báo với dữ liệu cũ, chuyển trạng thái kết nối, ghép khung nhiều dòng, DTC P/B/C/U, quãng đường, loại tốc độ sai, thời gian lái / trung bình, khôi phục chuyến, Sức khoẻ xe thiếu / quá hạn |
 | Emulator: dữ liệu OBD giả qua nguồn Torque | PASS | trang chủ, trang OBD, Sức khoẻ xe hiện đúng; ngừng gửi thì chuyển "Quá hạn" và báo mất OBD |
 | Emulator: Trip Computer | PASS | bắt đầu chuyến, tắt hẳn app rồi mở lại vẫn giữ chuyến; chuyển sang GPS giả lập khi không có OBD |
@@ -24,7 +24,7 @@ Ngày: 2026-12-26. Emulator API 37, màn 2400x1080. Không có phần cứng xe.
 | PID 0x78 trên xe thật và đối chiếu tài liệu SAE J1979 |
 | Tắt Bluetooth khi đang chạy, mất quyền Bluetooth |
 | GPS thật, so quãng đường chuyến với đồng hồ xe |
-| Bản release đã ký, cập nhật OTA từ 0.32 |
+| Chạy bản release đã ký, cập nhật OTA từ 0.32 |
 | Nút Kết thúc / Đặt lại / Xoá lịch sử trên giao diện (chỉ có unit test ở tầng tính toán) |
 
 ## Giới hạn đã biết
