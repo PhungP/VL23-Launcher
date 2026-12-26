@@ -1,3 +1,14 @@
+# Báo cáo kiểm thử (0.36)
+
+| Hạng mục 0.36 | Kết quả |
+|---|---|
+| Unit test JVM | PASS 141/141 |
+| Build Release (R8), ký bằng khoá phát hành | PASS, vân tay khớp `853ecf48…06f4` |
+| Emulator (bản debug, style thử OpenFreeMap cùng cấu trúc OpenMapTiles): bố cục nút, màu ngày/đêm, nút "Về vị trí xe" hiện khi mở khoá | PASS |
+| Style MapTiler / Goong thật, khung dẫn đường và cảnh báo camera theo bố cục mới, kiểm tra trên xe | NOT TESTED |
+
+Phần dưới là kết quả của các bản trước, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.35)
 
 | Hạng mục 0.35 | Kết quả |

@@ -1,3 +1,9 @@
+### 0.36
+- **Trang Bản đồ, bố cục nút mới:** tìm đường, tắt/bật tiếng chỉ đường và nút + / − nằm bên trái, gần người lái; khoá bản đồ, sáng/tối và mở ứng dụng bản đồ nằm bên phải. Khung chỉ dẫn được đưa lên sát mép trên; cảnh báo camera ở đáy, cạnh cột trái.
+- **Màu bản đồ ngày / đêm mới** (MapTiler và Goong): đường phân cấp theo màu, sông hồ, công viên, toà nhà tách rõ, chữ to hơn; địa điểm hiện từ mức zoom thấp hơn và tô màu theo loại (MapTiler).
+- **Khi mở khoá bản đồ:** nút vị trí cạnh ổ khoá được thay bằng nút "Về vị trí xe" ở giữa đáy; bấm là bản đồ bám theo xe lại.
+- Kiểm tra: 141 unit test đạt, build ký bằng khoá phát hành; bố cục và màu bản đồ đã xem trên emulator bằng dữ liệu bản đồ thử (OpenFreeMap). **Chưa xác nhận trên xe, chưa xem với khoá MapTiler/Goong thật.**
+
 ### 0.35
 - **Vòng tua hiển thị như 0.31:** bỏ kim lò xo của 0.34 vì hạ tua bị chậm; vẫn giữ cách hỏi vòng tua dày hơn và hỏi nhanh.
 - **Trang Bản đồ:** bỏ hộp "Vị trí hiện tại" (chỉ còn nhắc khi GPS tắt); bỏ nút 2D/3D trên bản đồ, chọn trong Cài đặt > Bản đồ > Góc nhìn bản đồ. Mặc định 3D, kể cả máy đang dùng 2D (đổi một lần).

@@ -883,7 +883,6 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
     val l = g.loc
     var showNav by remember { mutableStateOf(false) }
     val free by MapTouch.free.collectAsState()
-    var recenter by remember { mutableStateOf(0) }
     var zcmd by remember { mutableStateOf(ZoomCmd(0, 0)) }
     var hint by remember { mutableStateOf(false) }
     // Rời trang bản đồ thì khoá lại; mở khoá thì nhắc cách dùng vài giây
@@ -913,9 +912,9 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
             if (t.p.mapEngine == 2 && gKey.isNotBlank()) {
                 GoogleMapPane(Modifier.fillMaxSize(), l, mapDark, zoom, hu, t.p.mapTilt, gKey, t.p.mapTraffic)
             } else if (t.p.mapEngine == 0 && mapKey.isNotBlank()) {
-                MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, mapKey, t.p.mapTheme, t.p.mapTilt, false, free, recenter, zcmd) { zoom = it }
+                MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, mapKey, t.p.mapTheme, t.p.mapTilt, false, free, zcmd) { zoom = it }
             } else if (t.p.mapEngine == 3 && goongMapKey.isNotBlank()) {
-                MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, goongMapKey, t.p.mapTheme, t.p.mapTilt, true, free, recenter, zcmd) { zoom = it }
+                MapLibrePane(Modifier.fillMaxSize(), l, mapDark, zoom, if (on) tr.pois else emptyList(), hu, t.p.mapMarker, goongMapKey, t.p.mapTheme, t.p.mapTilt, true, free, zcmd) { zoom = it }
             } else {
                 MapPane(Modifier.fillMaxSize(), l, mapDark, zoom, 0.5f, if (on) tr.pois else emptyList(), hu, t.p.mapMarker)
                 if (t.p.mapEngine != 1) {
@@ -932,17 +931,49 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
             Box(Modifier.fillMaxSize().padding(bottom = dockH)) {
             // Dẫn đường chỉ có trên bản đồ MapLibre và Google (cần vẽ tuyến lên bản đồ vector)
             val naviOk = (t.p.mapEngine == 0 && mapKey.isNotBlank()) || (t.p.mapEngine == 2 && gKey.isNotBlank()) || (t.p.mapEngine == 3 && goongMapKey.isNotBlank())
-            // Nút zoom to. Bản đồ đang khoá thì không nhận chạm/kéo nên vuốt đổi trang không bị nhầm; mở khoá (nút ổ khoá phía trên) để kéo và zoom bằng tay
-            Column(Modifier.align(Alignment.CenterEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Cột trái (phía người lái): tìm đường, tiếng chỉ đường, phóng to / thu nhỏ
+            Column(Modifier.align(Alignment.CenterStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (naviOk) {
                     MapBtn(ovBg, if (ns.route != null) t.accent else ovInk, { showNav = true }) {
-                        Icon(Icons.Filled.Navigation, null, tint = t.accent, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Filled.Navigation, "Tìm đường", tint = t.accent, modifier = Modifier.size(32.dp))
                     }
+                    // Tắt / bật tiếng chỉ đường; tắt thì ngắt luôn câu đang đọc
+                    MapBtn(ovBg, ovInk, {
+                        if (t.p.navVoice) Navigator.stopSpeaking()
+                        update(t.p.copy(navVoice = !t.p.navVoice))
+                    }) {
+                        Icon(if (t.p.navVoice) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, "Tiếng chỉ đường", tint = ovInk, modifier = Modifier.size(30.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
+                // Bản đồ đang khoá thì không nhận chạm/kéo nên vuốt đổi trang không bị nhầm; mở khoá (nút ổ khoá bên phải) để kéo và zoom bằng tay
                 listOf("+" to 1, "−" to -1).forEach { (label, d) ->
                     MapBtn(ovBg, ovInk, { if (free) zcmd = ZoomCmd(zcmd.n + 1, d) else zoom = (zoom + d).coerceIn(12, 19) }) {
                         Text(label, color = ovInk, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+            // Cột phải: các nút ít dùng khi đang lái (khoá bản đồ, sáng/tối, mở ứng dụng bản đồ)
+            Column(
+                // Có biển tốc độ thì hạ cả cột xuống một chút cho khỏi sát biển
+                Modifier.align(Alignment.CenterEnd).padding(top = if (lim != null) 40.dp else 0.dp).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                // Khoá / mở khoá cảm ứng bản đồ: mở khoá thì kéo một ngón để di chuyển, hai ngón để phóng to / thu nhỏ (bản đồ ngừng bám theo xe)
+                if (naviOk) {
+                    MapBtn(if (free) t.accent else ovBg, if (free) t.accent else ovInk, { MapTouch.free.value = !free }) {
+                        Icon(
+                            if (free) Icons.Filled.LockOpen else Icons.Filled.Lock, "Khoá bản đồ",
+                            tint = if (free) t.onAccent else ovInk, modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                MapBtn(ovBg, ovInk, { update(t.p.copy(mapStyle = if (mapDark) 1 else 2)) }) {
+                    Icon(if (mapDark) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Màu bản đồ", tint = ovInk, modifier = Modifier.size(30.dp))
+                }
+                MapBtn(ovBg, ovInk, { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))) }) {
+                    Icon(Icons.Filled.LocationOn, "Mở ứng dụng bản đồ", tint = t.accent2, modifier = Modifier.size(32.dp))
                 }
             }
             if (!g.on) {
@@ -952,55 +983,35 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                         .clickable { open(ctx, Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
                 ) { Text("GPS tắt – chạm để bật", color = ovInk, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
-            // Nút đổi nhanh: màu bản đồ sáng/tối và hướng bản đồ (Bắc ở trên / theo hướng xe)
-            Row(
-                Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = if (lim != null) 86.dp else 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Khoá / mở khoá cảm ứng bản đồ: mở khoá thì kéo một ngón để di chuyển, hai ngón để phóng to / thu nhỏ (bản đồ ngừng bám theo xe)
-                if (naviOk) {
-                    // Tắt / bật tiếng chỉ đường; tắt thì ngắt luôn câu đang đọc
-                    MapBtn(ovBg, ovInk, {
-                        if (t.p.navVoice) Navigator.stopSpeaking()
-                        update(t.p.copy(navVoice = !t.p.navVoice))
-                    }) {
-                        Icon(if (t.p.navVoice) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, "Tiếng chỉ đường", tint = ovInk, modifier = Modifier.size(30.dp))
-                    }
-                    if (free) {
-                        MapBtn(ovBg, ovInk, { recenter++ }) {
-                            Icon(Icons.Filled.MyLocation, null, tint = ovInk, modifier = Modifier.size(30.dp))
-                        }
-                    }
-                    MapBtn(if (free) t.accent else ovBg, if (free) t.accent else ovInk, { MapTouch.free.value = !free }) {
-                        Icon(
-                            if (free) Icons.Filled.LockOpen else Icons.Filled.Lock, null,
-                            tint = if (free) t.onAccent else ovInk, modifier = Modifier.size(30.dp)
-                        )
-                    }
-                }
-                MapBtn(ovBg, ovInk, { update(t.p.copy(mapStyle = if (mapDark) 1 else 2)) }) {
-                    Icon(if (mapDark) Icons.Filled.LightMode else Icons.Filled.DarkMode, null, tint = ovInk, modifier = Modifier.size(30.dp))
+            if (lim != null) SpeedSign(lim, flash, Modifier.align(Alignment.TopEnd).padding(10.dp))
+            // Đang mở khoá: nút lớn có chữ ở giữa đáy, bấm là khoá lại và bản đồ bám theo xe
+            val recenterBottom = if (naviOk && ns.route != null) 76.dp else 10.dp
+            if (free) {
+                Row(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = recenterBottom).height(54.dp)
+                        .clip(RoundedCornerShape(27.dp)).background(ovBg).border(2.dp, t.accent, RoundedCornerShape(27.dp))
+                        .clickable { MapTouch.free.value = false }.padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Filled.MyLocation, null, tint = t.accent, modifier = Modifier.size(28.dp))
+                    Text("Về vị trí xe", color = ovInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            if (lim != null) SpeedSign(lim, flash, Modifier.align(Alignment.TopEnd).padding(10.dp))
             if (free && hint) {
-                MapChip(ovBg, Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp)) {
-                    Text("Đã mở khoá: kéo để di chuyển, hai ngón để zoom. Bấm ổ khoá để bản đồ bám theo xe lại.", color = ovInk, fontSize = 15.sp)
+                MapChip(ovBg, Modifier.align(Alignment.BottomCenter).padding(start = 74.dp, end = 74.dp, bottom = recenterBottom + 64.dp)) {
+                    Text("Đã mở khoá: kéo để di chuyển, hai ngón để zoom. Bấm “Về vị trí xe” để bản đồ bám theo xe lại.", color = ovInk, fontSize = 15.sp)
                 }
             }
             val poi = tr.poi
-            if (on && poi != null) PoiBanner(poi, tr.poiDist, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 74.dp))
-            MapChip(ovBg, Modifier.align(Alignment.BottomStart).padding(10.dp).clickable { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))) }) {
-                Icon(Icons.Filled.LocationOn, null, tint = t.accent2, modifier = Modifier.size(34.dp))
-                Text("Maps", color = t.accent2, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            }
+            if (on && poi != null) PoiBanner(poi, tr.poiDist, Modifier.align(Alignment.BottomStart).padding(start = 74.dp, bottom = 10.dp))
             // Dẫn đường: khung chỉ dẫn phía trên, thanh thời gian còn lại và nút Dừng ở dưới
             if (naviOk) {
                 if (ns.route != null) {
-                    NavBanner(ns, ovBg, ovInk, t.accent, t.onAccent, Modifier.align(Alignment.TopCenter).padding(top = 76.dp))
+                    NavBanner(ns, ovBg, ovInk, t.accent, t.onAccent, Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
                     NavSummary(ns, ovBg, ovInk, { Navigator.stop() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
                 } else {
-                    NavStatusChip(ns, ovBg, ovInk, Modifier.align(Alignment.TopCenter).padding(top = 76.dp))
+                    NavStatusChip(ns, ovBg, ovInk, Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
                 }
                 if (showNav) NavSearchOverlay(ovBg, ovInk, t.accent, t.onAccent, l) { showNav = false }
             }

@@ -42,6 +42,9 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.FillExtrusionLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.BackgroundLayer
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
@@ -65,7 +68,7 @@ fun MapLibrePane(
     modifier: Modifier, loc: Location?, dark: Boolean, zoom: Int,
     pois: List<Poi>, headingUp: Boolean, marker: Int, key: String,
     theme: Int = 0, tilt: Boolean = false, goong: Boolean = false,
-    free: Boolean = false, recenterTick: Int = 0, zoomCmd: ZoomCmd = ZoomCmd(0, 0), onFreeZoom: (Int) -> Unit = {}
+    free: Boolean = false, zoomCmd: ZoomCmd = ZoomCmd(0, 0), onFreeZoom: (Int) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val dens = LocalDensity.current.density
@@ -158,8 +161,8 @@ fun MapLibrePane(
         val m = map ?: return@LaunchedEffect
         styleReady = false
         m.setStyle(styleUrl) { style ->
-            if (!dark) boostLightRoads(style)
-            if (!goong) tuneStyle(style, dark)   // tuneStyle dựa trên cấu trúc OpenMapTiles của MapTiler, không áp dụng cho style Goong
+            if (!goong) tuneStyle(style)   // tuneStyle dựa trên cấu trúc OpenMapTiles của MapTiler, không áp dụng cho style Goong
+            paintMap(style, dark)
             // Tuyến dẫn đường: viền trắng bên dưới, nét xanh dương bên trên; điểm đến chấm xanh lá
             style.addSource(GeoJsonSource("route-src", EMPTY))
             style.addLayer(
@@ -262,15 +265,6 @@ fun MapLibrePane(
         if (zoomCmd.n == 0 || !free) return@LaunchedEffect
         m.animateCamera(CameraUpdateFactory.zoomBy(zoomCmd.d.toDouble()), 250)
     }
-    // Nút về vị trí xe khi mở khoá: đưa bản đồ về xe một lần, vẫn giữ trạng thái mở khoá
-    LaunchedEffect(recenterTick) {
-        if (recenterTick == 0) return@LaunchedEffect
-        val m = map ?: return@LaunchedEffect
-        val l = loc ?: return@LaunchedEffect
-        val b = if (headingUp) ((cum % 360f) + 360f) % 360f else 0f
-        val cp = CameraPosition.Builder().target(LatLng(l.latitude, l.longitude)).zoom(zoom - 1.0).bearing(b.toDouble()).tilt(if (tilt) 45.0 else 0.0).build()
-        m.easeCamera(CameraUpdateFactory.newCameraPosition(cp), 600)
-    }
     LaunchedEffect(loc, headingUp, zoom, tilt, map, free) {
         if (free) return@LaunchedEffect   // mở khoá: không giành quyền điều khiển camera với ngón tay
         val m = map ?: return@LaunchedEffect
@@ -308,61 +302,43 @@ fun MapLibrePane(
     }
 }
 
-// Chỉnh style MapTiler sau khi nạp (dựa trên cấu trúc OpenMapTiles: lớp "transportation", "transportation_name", "poi", "housenumber"):
-// - tên đường cỡ vừa phải, viền chữ dày hơn cho dễ đọc
-// - hiện nhiều địa điểm hơn (cửa hàng, siêu thị, cây xăng, nhà ga...) từ mức zoom 14,5 và số nhà từ mức 16,5 nếu dữ liệu có
-// - bản đồ tối: tô sáng các đường (trừ viền, đường sắt, phà) để nổi trên nền tối, đường lớn sáng hơn đường nhỏ
-private fun tuneStyle(style: org.maplibre.android.maps.Style, dark: Boolean) {
+// Chỉnh style MapTiler sau khi nạp (dựa trên cấu trúc OpenMapTiles: lớp "transportation_name", "poi", "housenumber"):
+// - tên đường to, rõ
+// - hiện nhiều địa điểm hơn (cửa hàng, siêu thị, cây xăng, nhà ga...) từ mức zoom 14 và số nhà từ mức 16,5 nếu dữ liệu có
+private fun tuneStyle(style: org.maplibre.android.maps.Style) {
     try {
         for (layer in style.layers) {
-            if (layer is SymbolLayer) {
-                when (layer.sourceLayer) {
-                    "transportation_name" -> layer.setProperties(
+            if (layer !is SymbolLayer) continue
+            when (layer.sourceLayer) {
+                "transportation_name" -> if ("shield" !in layer.id.lowercase()) layer.setProperties(
+                    PropertyFactory.textSize(
+                        Expression.interpolate(
+                            Expression.linear(), Expression.zoom(),
+                            Expression.stop(11, 11f), Expression.stop(14, 13f), Expression.stop(16, 15f), Expression.stop(19, 18f)
+                        )
+                    )
+                )
+                "poi" -> {
+                    layer.setMinZoom(14f)
+                    layer.setFilter(Expression.literal(true))   // bỏ lọc theo thứ hạng để hiện nhiều địa điểm hơn
+                    layer.setProperties(
                         PropertyFactory.textSize(
                             Expression.interpolate(
                                 Expression.linear(), Expression.zoom(),
-                                Expression.stop(11, 10f), Expression.stop(14, 12f), Expression.stop(16, 14f), Expression.stop(19, 17f)
+                                Expression.stop(15, 12f), Expression.stop(17, 14f), Expression.stop(19, 16f)
                             )
                         ),
-                        PropertyFactory.textHaloWidth(2f)
+                        PropertyFactory.textOptional(true)
                     )
-                    "poi" -> {
-                        layer.setMinZoom(14.5f)
-                        layer.setFilter(Expression.literal(true))   // bỏ lọc theo thứ hạng để hiện nhiều địa điểm hơn
-                        layer.setProperties(
-                            PropertyFactory.textSize(
-                                Expression.interpolate(
-                                    Expression.linear(), Expression.zoom(),
-                                    Expression.stop(15, 11f), Expression.stop(17, 13f), Expression.stop(19, 15f)
-                                )
-                            ),
-                            PropertyFactory.textOptional(true),
-                            PropertyFactory.textHaloWidth(1.8f)
-                        )
-                    }
-                    "housenumber" -> {
-                        layer.setMinZoom(16.5f)
-                        layer.setProperties(
-                            PropertyFactory.textSize(
-                                Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(16, 10f), Expression.stop(19, 14f))
-                            )
-                        )
-                    }
                 }
-            }
-            if (dark && layer is LineLayer && layer.sourceLayer == "transportation") {
-                val id = layer.id.lowercase()
-                if (id.contains("casing") || id.contains("outline") || id.contains("rail") || id.contains("ferry") ||
-                    id.contains("aeroway") || id.contains("tunnel")) continue
-                val col = when {
-                    id.contains("motorway") || id.contains("trunk") -> "#FFC46B"
-                    id.contains("primary") -> "#FFFFFF"
-                    id.contains("secondary") -> "#F0F3F8"
-                    id.contains("tertiary") -> "#DDE3EC"
-                    id.contains("path") || id.contains("pedestrian") || id.contains("track") || id.contains("steps") -> "#98A2B3"
-                    else -> "#CBD3DF"
+                "housenumber" -> {
+                    layer.setMinZoom(16.5f)
+                    layer.setProperties(
+                        PropertyFactory.textSize(
+                            Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(16, 10f), Expression.stop(19, 14f))
+                        )
+                    )
                 }
-                layer.setProperties(PropertyFactory.lineColor(col))
             }
         }
     } catch (e: Exception) {
@@ -370,26 +346,98 @@ private fun tuneStyle(style: org.maplibre.android.maps.Style, dark: Boolean) {
     }
 }
 
-// Bản đồ ban ngày: đường trắng trên nền sáng rất mờ. Làm sẫm viền đường và tô màu đường lớn để nhìn rõ khi có nắng
-private fun boostLightRoads(style: org.maplibre.android.maps.Style) {
-    try {
-        for (layer in style.layers) {
-            if (layer !is LineLayer) continue
+// Bảng màu ngày / đêm theo kiểu Google Maps: nền dịu, đường phân cấp rõ theo màu, sông hồ và công viên tách bạch, chữ đậm có viền gọn
+private class MapPalette(
+    val land: String, val water: String, val green: String, val building: String, val buildingEdge: String,
+    val motorway: String, val primary: String, val secondary: String, val minor: String, val casing: String,
+    val text: String, val roadText: String, val waterText: String, val halo: String,
+    val food: String, val shop: String, val health: String, val park: String, val transit: String, val poi: String
+)
+
+private val DAY = MapPalette(
+    land = "#F3F1EC", water = "#9CCBF5", green = "#C3E6B5", building = "#E3DFD7", buildingEdge = "#C9C3B8",
+    motorway = "#F6A531", primary = "#FFD45C", secondary = "#FFEC9E", minor = "#FFFFFF", casing = "#A9AFB9",
+    text = "#202124", roadText = "#2B2F36", waterText = "#1A5C99", halo = "#FFFFFF",
+    food = "#B45300", shop = "#1558C0", health = "#C5221F", park = "#1E7A34", transit = "#00696F", poi = "#4A4F57"
+)
+
+private val NIGHT = MapPalette(
+    land = "#1B2230", water = "#0B2A4A", green = "#1C3A2E", building = "#262F40", buildingEdge = "#38445A",
+    motorway = "#E39B36", primary = "#B9A46A", secondary = "#8B97AE", minor = "#56627A", casing = "#0E131D",
+    text = "#E8EAED", roadText = "#FFFFFF", waterText = "#8FC3FF", halo = "#10151F",
+    food = "#FFB066", shop = "#8AB4F8", health = "#FF8A80", park = "#81C995", transit = "#6FD6DC", poi = "#C4CAD4"
+)
+
+// Tô lại các lớp của style MapTiler hoặc Goong. Màu đường lấy theo thuộc tính "class" của dữ liệu nên giữ được phân cấp đường
+private fun paintMap(style: org.maplibre.android.maps.Style, dark: Boolean) {
+    val c = if (dark) NIGHT else DAY
+    for (layer in style.layers) {
+        // Một lớp không chỉnh được thì bỏ qua lớp đó, các lớp khác vẫn tô
+        try {
             val id = layer.id.lowercase()
-            val src = (layer.sourceLayer ?: "").lowercase()
-            val words = "$id $src"
-            if (listOf("road", "transportation", "highway", "street", "bridge").none { it in words }) continue
-            if (listOf("rail", "ferry", "aeroway", "tunnel", "path", "pedestrian", "track", "steps", "boundary", "water").any { it in id }) continue
-            val col = when {
-                "casing" in id || "outline" in id || id.endsWith("case") -> "#7D8694"
-                "motorway" in id || "highway" in id || "trunk" in id -> "#F08A24"
-                "primary" in id || "major" in id -> "#FFC53D"
-                "secondary" in id || "tertiary" in id -> "#FFE07A"
-                else -> null   // đường nhỏ giữ màu trắng, nổi lên nhờ viền sẫm
-            } ?: continue
-            layer.setProperties(PropertyFactory.lineColor(col), PropertyFactory.lineOpacity(1f))
+            when (layer) {
+                is BackgroundLayer -> layer.setProperties(PropertyFactory.backgroundColor(c.land))
+                is FillLayer -> {
+                    val words = id + " " + layer.sourceLayer.lowercase()
+                    when {
+                        "water" in words -> layer.setProperties(PropertyFactory.fillColor(c.water))
+                        "building" in words -> layer.setProperties(PropertyFactory.fillColor(c.building), PropertyFactory.fillOutlineColor(c.buildingEdge))
+                        listOf("park", "wood", "forest", "grass", "garden").any { it in words } ->
+                            layer.setProperties(PropertyFactory.fillColor(c.green))
+                    }
+                }
+                // Nhà khối 3D (bản đồ nghiêng): tô cùng màu toà nhà, không thì ban đêm bị chói
+                is FillExtrusionLayer -> layer.setProperties(PropertyFactory.fillExtrusionColor(c.building))
+                is LineLayer -> {
+                    val words = id + " " + layer.sourceLayer.lowercase()
+                    if ("water" in words || "river" in words) layer.setProperties(PropertyFactory.lineColor(c.water))
+                    // Lối đi bộ, đường mòn: nét mờ để không tranh chỗ với đường ô tô
+                    else if (listOf("path", "pedestrian", "track", "steps").any { it in id }) layer.setProperties(PropertyFactory.lineColor(c.buildingEdge))
+                    else if (listOf("road", "transportation", "highway", "street", "bridge", "tunnel").any { it in words } &&
+                        listOf("rail", "ferry", "aeroway", "path", "pedestrian", "track", "steps", "boundary", "oneway", "arrow").none { it in id }
+                    ) {
+                        if ("casing" in id || "outline" in id || id.endsWith("case")) layer.setProperties(PropertyFactory.lineColor(c.casing))
+                        else layer.setProperties(
+                            PropertyFactory.lineColor(
+                                Expression.match(
+                                    Expression.get("class"), Expression.literal(c.minor),
+                                    Expression.stop("motorway", c.motorway), Expression.stop("motorway_link", c.motorway),
+                                    Expression.stop("trunk", c.motorway), Expression.stop("trunk_link", c.motorway),
+                                    Expression.stop("primary", c.primary), Expression.stop("primary_link", c.primary),
+                                    Expression.stop("secondary", c.secondary), Expression.stop("secondary_link", c.secondary),
+                                    Expression.stop("tertiary", c.secondary), Expression.stop("tertiary_link", c.secondary)
+                                )
+                            )
+                        )
+                    }
+                }
+                is SymbolLayer -> {
+                    if ("shield" in id) continue   // biển số hiệu đường có nền riêng, giữ nguyên màu chữ
+                    val src = layer.sourceLayer.lowercase()
+                    val color = when {
+                        "water" in src || "water" in id -> Expression.literal(c.waterText)
+                        "poi" in src || "poi" in id -> Expression.match(
+                            Expression.get("class"), Expression.literal(c.poi),
+                            Expression.stop("restaurant", c.food), Expression.stop("cafe", c.food), Expression.stop("fast_food", c.food),
+                            Expression.stop("bar", c.food), Expression.stop("beer", c.food),
+                            Expression.stop("shop", c.shop), Expression.stop("grocery", c.shop), Expression.stop("clothing_store", c.shop),
+                            Expression.stop("lodging", c.shop), Expression.stop("bank", c.shop),
+                            Expression.stop("hospital", c.health), Expression.stop("pharmacy", c.health), Expression.stop("doctor", c.health),
+                            Expression.stop("park", c.park), Expression.stop("garden", c.park),
+                            Expression.stop("fuel", c.transit), Expression.stop("bus", c.transit), Expression.stop("railway", c.transit),
+                            Expression.stop("parking", c.transit)
+                        )
+                        "road" in src || "transportation" in src -> Expression.literal(c.roadText)
+                        else -> Expression.literal(c.text)
+                    }
+                    layer.setProperties(
+                        PropertyFactory.textColor(color), PropertyFactory.textHaloColor(c.halo),
+                        PropertyFactory.textHaloWidth(1.8f), PropertyFactory.textHaloBlur(0f)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.d("MapLibreView", "paintMap " + layer.id + ": " + e.message)
         }
-    } catch (e: Exception) {
-        android.util.Log.d("MapLibreView", "boostLightRoads: " + e.message)
     }
 }
