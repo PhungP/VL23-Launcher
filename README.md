@@ -15,8 +15,8 @@ Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe và
 | ![Trang chủ](docs/screenshots/home.jpg) | ![Thông số OBD](docs/screenshots/obd.jpg) |
 | **Bản đồ ban ngày** | **Bản đồ ban đêm** |
 | ![Bản đồ ban ngày](docs/screenshots/map-day.jpg) | ![Bản đồ ban đêm](docs/screenshots/map-night.jpg) |
-| **Phát nhạc** | |
-| ![Phát nhạc](docs/screenshots/music.jpg) | |
+| **Phát nhạc** | **Cài đặt** |
+| ![Phát nhạc](docs/screenshots/music.jpg) | ![Cài đặt](docs/screenshots/settings.jpg) |
 
 ## Tính năng
 
