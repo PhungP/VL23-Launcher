@@ -2,18 +2,21 @@
 
 Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho xe bán tải Nissan Navara NP300, màn hình ngang 800x480). Giao diện kiểu đồng hồ xe, hiển thị thông số OBD, bản đồ dẫn đường, nhạc đang phát và thời tiết ngay trên màn hình chính.
 
+- **Phiên bản hiện tại:** [0.36](https://github.com/PhungP/VL23-Launcher/releases/latest)
 - **Nhà phát triển:** Phan Kim Phụng
 - **Mã nguồn và bản phát hành:** https://github.com/PhungP/VL23-Launcher
 
 ## Hình ảnh minh hoạ
 
-Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe là **dữ liệu giả lập**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
+Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe và bài hát là **dữ liệu minh hoạ**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
 
 | Trang chủ | Thông số OBD |
 |---|---|
 | ![Trang chủ](docs/screenshots/home.jpg) | ![Thông số OBD](docs/screenshots/obd.jpg) |
 | **Bản đồ ban ngày** | **Bản đồ ban đêm** |
 | ![Bản đồ ban ngày](docs/screenshots/map-day.jpg) | ![Bản đồ ban đêm](docs/screenshots/map-night.jpg) |
+| **Phát nhạc** | |
+| ![Phát nhạc](docs/screenshots/music.jpg) | |
 
 ## Tính năng
 
@@ -46,7 +49,7 @@ Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe là
 
 ## Lịch sử thay đổi
 
-Các bản từ 0.29 trở đi xem ở [RELEASE_NOTES.md](RELEASE_NOTES.md) và [Releases](https://github.com/PhungP/VL23-Launcher/releases). Dưới đây là lịch sử đến 0.28; một số tính năng nêu trong đó (ví dụ trợ lý AI) đã được bỏ ở bản sau.
+Tóm tắt theo từng bản; chi tiết từ 0.28 trở đi xem ở [RELEASE_NOTES.md](RELEASE_NOTES.md) và [Releases](https://github.com/PhungP/VL23-Launcher/releases). Một số tính năng nêu ở bản cũ (ví dụ trợ lý AI) đã được bỏ ở bản sau.
 
 ### 0.9
 - Đổi tên ứng dụng thành VL23 Launcher.
@@ -163,12 +166,46 @@ Các bản từ 0.29 trở đi xem ở [RELEASE_NOTES.md](RELEASE_NOTES.md) và 
 - **Trang Cài đặt chia theo chủ đề:** mở vào là danh sách (Giao diện, Hiển thị, Xe và OBD, Bản đồ, Trợ lý AI, Hệ thống, Về ứng dụng); bấm một mục mới hiện phần cài đặt tương ứng, phím Back hoặc nút "‹ Cài đặt" quay về danh sách.
 - **Nút AI nổi:** thêm công tắc bật tắt và chọn các trang hiển thị nút (Cài đặt > Trợ lý AI > Nút AI nổi); mặc định chỉ hiện ở trang 1. Trên trang 1 của bộ HUD nút nằm sát đáy vì không có dock.
 
+### 0.29
+- Cập nhật trực tuyến an toàn hơn: kiểm tra file APK (đúng gói, bản mới hơn, cùng chữ ký, đủ dung lượng) trước khi mở trình cài đặt.
+
+### 0.30
+- Đánh dấu độ tin cậy của từng thông số (trực tiếp, GPS, ước tính, quá hạn...); dữ liệu cũ không còn hiện như dữ liệu mới.
+- Thêm trung tâm cảnh báo xe, chế độ lái / đỗ (mặc định tắt) và chẩn đoán OBD.
+- Quản lý hồ sơ xe: tạo, sửa, nhân bản, nhập, xuất, sao lưu.
+
+### 0.31
+- Tên bài hát, nghệ sĩ, album dài chạy chữ ở trang 1.
+- Thêm lại công cụ bản đồ Google Maps (người dùng nhập khoá API).
+
+### 0.32
+- Sửa lỗi nối lại Bluetooth OBD; giảm tải để hạn chế đơ máy; thêm Nhật ký sự cố.
+- **Bỏ trợ lý AI.**
+- Thêm nút tắt / bật tiếng chỉ đường; bản đồ ban ngày rõ đường hơn.
+
+### 0.33
+- Mỗi thông số OBD có thời điểm dữ liệu riêng; trạng thái kết nối rõ ràng hơn.
+- Thêm Máy tính hành trình và Sức khoẻ xe (đọc mã lỗi, không xoá).
+
+### 0.34
+- Hỏi vòng tua dày hơn và nhanh hơn để phản hồi nhạy.
+
+### 0.35
+- Vòng tua hiển thị mượt như bản 0.31.
+- Bản đồ gọn hơn: bỏ hộp vị trí, chọn 2D / 3D trong Cài đặt (mặc định 3D).
+- Trang Nhạc bỏ hiệu ứng phổ tần; thêm lối tắt cài đặt âm thanh.
+
+### 0.36
+- Nút tìm đường, tiếng và + / − chuyển sang trái, gần người lái.
+- Màu bản đồ ngày / đêm mới (MapTiler, Goong).
+- Mở khoá bản đồ có nút **Về vị trí xe**.
+
 ## Cập nhật
 
 Vào **Cài đặt > Cập nhật ứng dụng**. Ứng dụng so sánh phiên bản đang cài với bản mới nhất trên GitHub Releases, tải file `.apk` đính kèm và gọi trình cài đặt của Android.
 
 Quy tắc phát hành:
-- Tạo Release có tag lớn hơn bản đang cài (ví dụ `v0.11`) và đính kèm một file `.apk`.
+- Tạo Release có tag lớn hơn bản đang cài (ví dụ `v0.37`) và đính kèm một file `.apk`.
 - Mọi bản phải ký **cùng một khóa**, nếu không Android sẽ không cho cài đè.
 
 ## Dẫn đường và bản đồ
