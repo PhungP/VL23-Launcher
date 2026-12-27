@@ -1,3 +1,9 @@
+### 0.37
+- **Trang Bản đồ thoáng hơn:** tìm đường, nút + / − và khoá bản đồ được ẩn đi. Chạm lên bản đồ để hiện; chạm lần nữa hoặc sau 6 giây không dùng thì tự ẩn (đang mở khoá thì không ẩn).
+- Nút luôn hiện nằm ở hai góc dưới: tiếng chỉ đường bên trái; sáng/tối và mở ứng dụng bản đồ bên phải.
+- Biểu tượng ghi nguồn bản đồ được chuyển lên cạnh logo, phía trên thanh dock.
+- Kiểm tra: 141 unit test đạt, build ký bằng khoá phát hành; ẩn/hiện nút đã xem trên emulator bằng dữ liệu bản đồ thử (OpenFreeMap). **Chưa xác nhận trên xe.**
+
 ### 0.36
 - **Trang Bản đồ, bố cục nút mới:** tìm đường, tắt/bật tiếng chỉ đường và nút + / − nằm bên trái, gần người lái; khoá bản đồ, sáng/tối và mở ứng dụng bản đồ nằm bên phải. Khung chỉ dẫn được đưa lên sát mép trên; cảnh báo camera ở đáy, cạnh cột trái.
 - **Màu bản đồ ngày / đêm mới** (MapTiler và Goong): đường phân cấp theo màu, sông hồ, công viên, toà nhà tách rõ, chữ to hơn; địa điểm hiện từ mức zoom thấp hơn và tô màu theo loại (MapTiler).

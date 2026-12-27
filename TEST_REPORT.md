@@ -1,3 +1,15 @@
+# Báo cáo kiểm thử (0.37)
+
+| Hạng mục 0.37 | Kết quả |
+|---|---|
+| Unit test JVM | PASS 141/141 |
+| Build Debug | PASS |
+| Emulator (bản debug, style thử OpenFreeMap): ẩn nút, chạm để hiện, tự ẩn, giữ nút khi mở khoá, vuốt chuyển trang từ trang Bản đồ | PASS |
+| Build Release (R8), ký bằng khoá phát hành | PASS, vân tay khớp `853ecf48…06f4` |
+| Chạm lần hai để ẩn, hẹn giờ lại khi bấm nút, kéo/zoom bản đồ khi mở khoá, khung dẫn đường, kiểm tra trên xe | NOT TESTED |
+
+Phần dưới là kết quả của các bản trước, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.36)
 
 | Hạng mục 0.36 | Kết quả |

@@ -2,7 +2,7 @@
 
 Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho xe bán tải Nissan Navara NP300, màn hình ngang 800x480). Giao diện kiểu đồng hồ xe, hiển thị thông số OBD, bản đồ dẫn đường, nhạc đang phát và thời tiết ngay trên màn hình chính.
 
-- **Phiên bản hiện tại:** [0.36](https://github.com/PhungP/VL23-Launcher/releases/latest)
+- **Phiên bản hiện tại:** [0.37](https://github.com/PhungP/VL23-Launcher/releases/latest)
 - **Nhà phát triển:** Phan Kim Phụng
 - **Mã nguồn và bản phát hành:** https://github.com/PhungP/VL23-Launcher
 
@@ -29,7 +29,7 @@ Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe và
 - **Sức khoẻ xe và cảnh báo:** trạng thái kết nối, điện áp, nhiệt độ, độ mới của dữ liệu; cảnh báo xe theo dữ liệu đo thật; đọc mã lỗi OBD-II (không xoá mã, không gửi lệnh điều khiển xe).
 - **TPMS:** đọc cảm biến áp suất lốp Bluetooth mua ngoài (họ TPMS1_…TPMS4_), cảnh báo khi ngoài ngưỡng.
 - **Bản đồ:** MapLibre + MapTiler, MapLibre + Goong, Google Maps hoặc OSM đơn giản. Với MapLibre + MapTiler hoặc Goong: bảng màu ngày / đêm, nghiêng 3D (mặc định), xoay theo hướng xe.
-- **Điều khiển bản đồ:** tìm đường, tắt/bật tiếng và phóng to / thu nhỏ ở bên trái, gần người lái; khoá bản đồ, sáng/tối, mở ứng dụng bản đồ ở bên phải. Mở khoá để kéo bản đồ, bấm **Về vị trí xe** để bám theo xe lại.
+- **Điều khiển bản đồ:** bình thường chỉ hiện nút tiếng chỉ đường (trái), sáng/tối và mở ứng dụng bản đồ (phải). Chạm lên bản đồ để hiện tìm đường, phóng to / thu nhỏ và khoá; sau 6 giây không dùng thì tự ẩn. Mở khoá để kéo bản đồ, bấm **Về vị trí xe** để bám theo xe lại.
 - **Dẫn đường:** tìm địa điểm (dán được địa chỉ hoặc liên kết Google Maps), vẽ tuyến, chỉ dẫn rẽ và giọng nói tiếng Việt, tự tính lại đường; cảnh báo giới hạn tốc độ và camera.
 - **Nhạc:** tên bài, ảnh bìa, thông số file, điều khiển trình phát đang chạy; lối tắt tới cài đặt âm thanh của Android.
 - **Điện thoại và ứng dụng:** trang gọi điện (danh bạ, cuộc gọi gần đây) và trang danh sách ứng dụng.
@@ -199,6 +199,9 @@ Tóm tắt theo từng bản; chi tiết từ 0.28 trở đi xem ở [RELEASE_NO
 - Nút tìm đường, tiếng và + / − chuyển sang trái, gần người lái.
 - Màu bản đồ ngày / đêm mới (MapTiler, Goong).
 - Mở khoá bản đồ có nút **Về vị trí xe**.
+
+### 0.37
+- Trang Bản đồ thoáng hơn: tìm đường, + / − và khoá được ẩn, chạm lên bản đồ để hiện.
 
 ## Cập nhật
 

@@ -135,9 +135,10 @@ fun MapLibrePane(
             }
             val pad = (8 * dens).toInt()
             m.uiSettings.setAttributionGravity(Gravity.BOTTOM or Gravity.END)
-            m.uiSettings.setAttributionMargins(0, 0, pad, pad)
+            val side = (74 * dens).toInt()   // chừa cột nút ở góc dưới phải, để không che logo và ghi nguồn
+            m.uiSettings.setAttributionMargins(0, 0, side + (92 * dens).toInt(), (44 * dens).toInt())   // cạnh logo, phía trên thanh dock
             m.uiSettings.setLogoGravity(Gravity.BOTTOM or Gravity.END)
-            m.uiSettings.setLogoMargins(0, 0, pad, (44 * dens).toInt())
+            m.uiSettings.setLogoMargins(0, 0, side, (44 * dens).toInt())
             map = m
         }
     }
