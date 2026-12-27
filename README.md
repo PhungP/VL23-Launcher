@@ -8,12 +8,12 @@ Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho
 
 ## Hình ảnh minh hoạ
 
-Chụp từ bản 0.36 trên máy ảo Android (800×480 dp). Số liệu xe và bài hát là **dữ liệu minh hoạ**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
+Ảnh bản đồ chụp từ bản 0.37, các ảnh còn lại từ bản 0.36, trên máy ảo Android (800×480 dp). Số liệu xe và bài hát là **dữ liệu minh hoạ**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
 
 | Trang chủ | Thông số OBD |
 |---|---|
 | ![Trang chủ](docs/screenshots/home.jpg) | ![Thông số OBD](docs/screenshots/obd.jpg) |
-| **Bản đồ ban ngày** | **Bản đồ ban đêm** |
+| **Bản đồ ban ngày (nút được ẩn)** | **Bản đồ ban đêm (chạm để hiện nút)** |
 | ![Bản đồ ban ngày](docs/screenshots/map-day.jpg) | ![Bản đồ ban đêm](docs/screenshots/map-night.jpg) |
 | **Phát nhạc** | **Cài đặt** |
 | ![Phát nhạc](docs/screenshots/music.jpg) | ![Cài đặt](docs/screenshots/settings.jpg) |
