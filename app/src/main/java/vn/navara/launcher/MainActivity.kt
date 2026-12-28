@@ -923,7 +923,17 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
         flash = false
     }
 
-    val dockH = (3 + dockHeightDp(t.p.iconSize)).dp
+    // Mọi nút trên bản đồ (tìm đường, + / −, tiếng, khoá, sáng/tối, ứng dụng bản đồ) và thanh dock ẩn cho bản đồ thoáng: chạm lên bản đồ để hiện, chạm lần nữa hoặc 6 giây không dùng thì ẩn.
+    // Đang mở khoá hoặc đang tìm đường thì không tự ẩn. Chỉ bắt chạm khi bản đồ đang khoá, để mở khoá vẫn kéo / zoom được.
+    var tools by remember { mutableStateOf(false) }
+    var used by remember { mutableStateOf(0) }
+    LaunchedEffect(tools, used, free, showNav) {
+        if (tools && !free && !showNav) { delay(6000); tools = false }
+    }
+    val showTools = tools || free
+    // Bật "Luôn hiện thanh dock trên bản đồ" trong Cài đặt thì dock không ẩn
+    val showDock = t.p.mapDock || showTools
+    val dockH = if (showDock) (3 + dockHeightDp(t.p.iconSize)).dp else 0.dp
     Box(Modifier.fillMaxSize()) {
             val mapKey = t.p.mapTilerKey.ifBlank { BuildConfig.MAPTILER_KEY }.trim()
             val goongMapKey = t.p.goongMapKey.trim()
@@ -950,19 +960,11 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                     }
                 }
             }
-            // Nút công cụ (tìm đường, + / −, khoá) ẩn cho bản đồ thoáng: chạm lên bản đồ để hiện, chạm lần nữa hoặc 6 giây không dùng thì ẩn.
-            // Đang mở khoá hoặc đang tìm đường thì không tự ẩn. Chỉ bắt chạm khi bản đồ đang khoá, để mở khoá vẫn kéo / zoom được.
-            var tools by remember { mutableStateOf(false) }
-            var used by remember { mutableStateOf(0) }
-            LaunchedEffect(tools, used, free, showNav) {
-                if (tools && !free && !showNav) { delay(6000); tools = false }
-            }
-            val showTools = tools || free
             val tapToggle = if (free) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { tools = !tools } }
             Box(Modifier.fillMaxSize().padding(bottom = dockH).then(tapToggle)) {
             // Dẫn đường chỉ có trên bản đồ MapLibre và Google (cần vẽ tuyến lên bản đồ vector)
             val naviOk = (t.p.mapEngine == 0 && mapKey.isNotBlank()) || (t.p.mapEngine == 2 && gKey.isNotBlank()) || (t.p.mapEngine == 3 && goongMapKey.isNotBlank())
-            // Góc dưới trái (phía người lái): tiếng chỉ đường luôn hiện; tìm đường và + / − xếp phía trên khi mở công cụ
+            // Góc dưới trái (phía người lái): tìm đường, + / −, tiếng chỉ đường
             Column(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (showTools) {
                     if (naviOk) {
@@ -976,9 +978,10 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                         }
                     }
                 }
-                if (naviOk) {
+                if (showTools && naviOk) {
                     // Tắt / bật tiếng chỉ đường; tắt thì ngắt luôn câu đang đọc
                     MapBtn(ovBg, ovInk, {
+                        used++
                         if (t.p.navVoice) Navigator.stopSpeaking()
                         update(t.p.copy(navVoice = !t.p.navVoice))
                     }) {
@@ -986,7 +989,7 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                     }
                 }
             }
-            // Góc dưới phải: sáng/tối và ứng dụng bản đồ luôn hiện; khoá bản đồ xếp phía trên khi mở công cụ
+            // Góc dưới phải: khoá bản đồ, sáng/tối, ứng dụng bản đồ
             Column(Modifier.align(Alignment.BottomEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // Khoá / mở khoá cảm ứng bản đồ: mở khoá thì kéo một ngón để di chuyển, hai ngón để phóng to / thu nhỏ (bản đồ ngừng bám theo xe)
                 if (showTools && naviOk) {
@@ -997,11 +1000,13 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                         )
                     }
                 }
-                MapBtn(ovBg, ovInk, { update(t.p.copy(mapStyle = if (mapDark) 1 else 2)) }) {
-                    Icon(if (mapDark) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Màu bản đồ", tint = ovInk, modifier = Modifier.size(30.dp))
-                }
-                MapBtn(ovBg, ovInk, { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))) }) {
-                    Icon(Icons.Filled.LocationOn, "Mở ứng dụng bản đồ", tint = t.accent2, modifier = Modifier.size(32.dp))
+                if (showTools) {
+                    MapBtn(ovBg, ovInk, { used++; update(t.p.copy(mapStyle = if (mapDark) 1 else 2)) }) {
+                        Icon(if (mapDark) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Màu bản đồ", tint = ovInk, modifier = Modifier.size(30.dp))
+                    }
+                    MapBtn(ovBg, ovInk, { used++; open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))) }) {
+                        Icon(Icons.Filled.LocationOn, "Mở ứng dụng bản đồ", tint = t.accent2, modifier = Modifier.size(32.dp))
+                    }
                 }
             }
             if (!g.on) {
@@ -1051,7 +1056,7 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                 if (showNav) NavSearchOverlay(ovBg, ovInk, t.accent, t.onAccent, l) { showNav = false }
             }
         }
-        BottomBar(nav, null, false, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), mapDark)
+        if (showDock) BottomBar(nav, null, false, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), mapDark)
     }
 }
 
@@ -1332,7 +1337,8 @@ fun BottomBar(nav: Nav, boost: Float?, showBoost: Boolean, modifier: Modifier = 
     val obd = rememberObd()
     val bi = intArrayOf(26, 30, 34, 38)[t.p.iconSize.coerceIn(0, 3)]
     val cluster = t.mono == 0
-    val bg = if (t.isHud) t.bg.copy(alpha = 0.96f) else if (mapDark != null) Color.Transparent else if (cluster) Color(0xFF050608).copy(alpha = t.pa) else when (mapDark) { null -> t.panel.copy(alpha = 0.96f); true -> Color(0xF2141A2E); false -> Color(0xF2FFFFFF) }
+    // Trang bản đồ: dock có nền mờ theo màu bản đồ, để icon vẫn rõ khi ô bản đồ chưa tải (nền sáng dù đang chọn bản đồ tối)
+    val bg = if (t.isHud) t.bg.copy(alpha = 0.96f) else if (mapDark == true) Color(0xB3141A2E) else if (mapDark == false) Color(0xB3FFFFFF) else if (cluster) Color(0xFF050608).copy(alpha = t.pa) else t.panel.copy(alpha = 0.96f)
     val ink: Color? = if (t.isHud) null else if (mapDark == false) Color(0xFF1A1F2E) else if (cluster) null else when (mapDark) { null -> null; true -> Color(0xFFF2F5FA); false -> Color(0xFF1A1F2E) }
     val strip = if (t.isHud) Brush.verticalGradient(0f to t.line2, 0.47f to t.line2, 0.47f to Color.Transparent, 1f to Color.Transparent) else if (cluster) Brush.horizontalGradient(listOf(t.blueDeep, t.blueLight, t.blueDeep)) else Brush.horizontalGradient(listOf(t.ink.copy(alpha = 0.4f), t.ink.copy(alpha = 0.4f)))
     Column(modifier) {

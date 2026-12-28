@@ -676,6 +676,7 @@ fun SettingsScreen(
                         tg("Chỉ đường bằng Goong (tốn thêm lượt gọi)", p.goongRoute) { onChange(p.copy(goongRoute = it)) }
                     }
                     tg("Bản đồ xoay theo hướng xe", p.mapHeadingUp) { onChange(p.copy(mapHeadingUp = it)) }
+                    tg("Luôn hiện thanh dock trên bản đồ", p.mapDock) { onChange(p.copy(mapDock = it)) }
                     choice(
                         "Góc nhìn bản đồ", listOf("2D", "3D"), if (p.mapTilt) 1 else 0,
                         "3D nghiêng bản đồ để nhìn xa phía trước (MapTiler, Goong, Google Maps). Bản đồ OSM đơn giản luôn là 2D."

@@ -1,3 +1,15 @@
+# Báo cáo kiểm thử (0.39)
+
+| Hạng mục 0.39 | Kết quả |
+|---|---|
+| Unit test JVM | PASS 183/183 |
+| Build Debug | PASS |
+| Emulator (bản debug, 800x480): các giao diện và trang, dữ liệu OBD giả cho trang OBD / Hành trình | PASS |
+| Emulator: dock và nút bản đồ ẩn mặc định, chạm để hiện, tự ẩn, tuỳ chọn luôn hiện dock (bật bằng dữ liệu cài đặt) | PASS |
+| Công tắc dock trong màn hình Cài đặt; bản release chạy thử; OBD/TPMS thật; dẫn đường; nhạc đang phát; trên xe | NOT TESTED |
+
+Phần dưới là kết quả của các bản trước, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.38)
 
 | Hạng mục 0.38 | Kết quả |

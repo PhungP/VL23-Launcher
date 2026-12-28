@@ -2,7 +2,7 @@
 
 Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho xe bán tải Nissan Navara NP300, màn hình ngang 800x480). Giao diện kiểu đồng hồ xe, hiển thị thông số OBD, bản đồ dẫn đường, nhạc đang phát và thời tiết ngay trên màn hình chính.
 
-- **Phiên bản hiện tại:** [0.38](https://github.com/PhungP/VL23-Launcher/releases/latest)
+- **Phiên bản hiện tại:** [0.39](https://github.com/PhungP/VL23-Launcher/releases/latest)
 - **Nhà phát triển:** Phan Kim Phụng
 - **Mã nguồn và bản phát hành:** https://github.com/PhungP/VL23-Launcher
 
@@ -211,6 +211,14 @@ Tóm tắt theo từng bản; chi tiết từ 0.28 trở đi xem ở [RELEASE_NO
 - **Goong (tuỳ chọn, mặc định tắt):** bổ sung khi OpenStreetMap thiếu, có ngân sách lượt gọi. Chưa thử với khoá thật.
 - GOFA chưa công bố API giới hạn tốc độ nên chưa tích hợp.
 - Kiểm tra: 183 unit test đạt; trên emulator đã xem ghép đường, vượt 60 km/h, chạy khi tắt mạng và Goong với máy chủ giả. **Chưa xác nhận trên xe.**
+
+### 0.39
+- **Giao diện mới:** SU-35, Orange và Cyber được thiết kế lại, thêm Clock Premium; các trang Bản đồ, Nhạc, OBD, Ứng dụng, Gọi, Cài đặt đổi theo phong cách và màu của giao diện. Clock Classic giữ bố cục cũ.
+- **Chọn giao diện:** màn hình chọn có 5 thẻ xem trước trong Cài đặt.
+- **Honda Accord 2015 (Thái Lan):** động cơ 2.4L, hộp số 5AT, đồng hồ vòng tua 0–8 với vạch đỏ 6800, không có tăng áp; màn hình chính có TPMS Bluetooth. Tỷ số truyền là số tham khảo, chưa đối chiếu tài liệu chính hãng.
+- **Trang Bản đồ thoáng hơn:** thanh dock và mọi nút (kể cả tiếng chỉ đường, sáng/tối, ứng dụng bản đồ) ẩn đi, chạm lên bản đồ để hiện. Muốn dock luôn hiện thì bật trong Cài đặt > Bản đồ.
+- **Sửa lỗi:** icon trên dock ở trang Bản đồ bị chìm khi nền bản đồ sáng.
+- Kiểm tra: unit test đạt; giao diện đã xem trên emulator bằng dữ liệu giả hoặc không có dữ liệu. **Chưa xác nhận trên xe.**
 
 ## Cập nhật
 

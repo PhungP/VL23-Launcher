@@ -1,3 +1,11 @@
+### 0.39
+- **Giao diện mới:** SU-35, Orange và Cyber được thiết kế lại, thêm Clock Premium; các trang Bản đồ, Nhạc, OBD, Ứng dụng, Gọi, Cài đặt đổi theo phong cách và màu của giao diện. Clock Classic giữ bố cục cũ.
+- **Chọn giao diện:** màn hình chọn có 5 thẻ xem trước trong Cài đặt.
+- **Honda Accord 2015 (Thái Lan):** động cơ 2.4L, hộp số 5AT, đồng hồ vòng tua 0–8 với vạch đỏ 6800, không có tăng áp; màn hình chính có TPMS Bluetooth. Tỷ số truyền là số tham khảo, chưa đối chiếu tài liệu chính hãng.
+- **Trang Bản đồ thoáng hơn:** thanh dock và mọi nút (kể cả tiếng chỉ đường, sáng/tối, ứng dụng bản đồ) ẩn đi, chạm lên bản đồ để hiện. Muốn dock luôn hiện thì bật trong Cài đặt > Bản đồ.
+- **Sửa lỗi:** icon trên dock ở trang Bản đồ bị chìm khi nền bản đồ sáng.
+- Kiểm tra: unit test đạt; giao diện đã xem trên emulator bằng dữ liệu giả hoặc không có dữ liệu. **Chưa xác nhận trên xe.**
+
 ### 0.38
 - **Giới hạn tốc độ làm lại:** ghép vị trí vào đúng đoạn đường và chiều xe đang đi; bỏ cách lấy giá trị lớn nhất quanh vị trí (nguyên nhân chính gây cảnh báo sai).
 - **Chạy offline:** dữ liệu đường OpenStreetMap được tải theo ô khi có mạng và lưu trong máy; có nút "Tải quanh đây" trong Cài đặt > Bản đồ.

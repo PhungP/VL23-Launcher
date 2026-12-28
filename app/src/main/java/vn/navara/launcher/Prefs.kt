@@ -83,6 +83,7 @@ data class UiPrefs(
     val frameShape: Int = 0,            // hình khung: 0 vát góc, 1 bo tròn, 2 lục giác, 3 vuông
     val homeOffsets: String = "",       // vị trí đã kéo của các ô ở trang 1: "id=dx,dy;..." (dp)
     val iconBlue: Boolean = false,      // biểu tượng ứng dụng: xanh kết hợp trắng theo tông đồng hồ xe
+    val mapDock: Boolean = false,       // luôn hiện thanh dock trên bản đồ; tắt thì dock chỉ hiện khi chạm bản đồ
     val navVoice: Boolean = true,       // đọc chỉ dẫn dẫn đường bằng giọng nói
     val homeLayout: Int = 0,            // bố cục trang 1 (bộ Đồng hồ xe): 0 bố cục mới (ảnh xe + 6 ô), 1 thể thao (đồng hồ vòng tua dạng cung)
     val hudHide: String = "",           // các ô HUD đã tắt, ngăn bằng dấu phẩy: time, music, load, speed, coolant, intake, volt, fuel, tpms
@@ -176,6 +177,7 @@ fun loadPrefs(c: Context): UiPrefs {
         tpmsHigh = s.getInt("tpmsHigh", d.tpmsHigh).coerceIn(10, 60),
         dashSlots = s.getString("dashSlots", d.dashSlots) ?: d.dashSlots,
         navVoice = s.getBoolean("navVoice", d.navVoice),
+        mapDock = s.getBoolean("mapDock", d.mapDock),
         iconBlue = s.getBoolean("iconBlue", d.iconBlue),
         glass = s.getInt("glass", d.glass).coerceIn(0, 4),
         vehicle = s.getString("vehicle", d.vehicle) ?: d.vehicle,
@@ -207,7 +209,7 @@ fun savePrefs(c: Context, p: UiPrefs) {
         .putBoolean("trafficAlert", p.trafficAlert).putBoolean("alertSound", p.alertSound).putBoolean("speedDebug", p.speedDebug).putBoolean("goongSpeed", p.goongSpeed).putInt("goongDaily", p.goongDaily).putInt("goongMonthly", p.goongMonthly).putInt("goongRps", p.goongRps).putBoolean("goongFirst", p.goongFirst).putInt("mapStyle", p.mapStyle).putBoolean("mapHeadingUp", p.mapHeadingUp).putInt("mapMarker", p.mapMarker)
         .putString("pageOrder", p.pageOrder).putInt("loadSource", p.loadSource).putString("obdTiles", p.obdTiles)
         .putInt("mapEngine", p.mapEngine).putString("mapTilerKey", p.mapTilerKey).putInt("gearTrim", p.gearTrim)
-        .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("googleKey", p.googleKey).putBoolean("mapTraffic", p.mapTraffic).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)
+        .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("mapDock", p.mapDock).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("googleKey", p.googleKey).putBoolean("mapTraffic", p.mapTraffic).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)
         .putInt("carImg", p.carImg).putInt("carVer", p.carVer).putInt("gearMode", p.gearStyle).putString("homeTiles", p.homeTiles)
         .putInt("homeCount", p.homeCount).putString("hudHide", p.hudHide).putBoolean("hudSwitch", p.hudSwitch).putInt("tileBorder", p.tileBorder).putInt("obdStyle", p.obdStyle).putInt("obdCols", p.obdCols).putInt("homeThick", p.homeThick).putInt("homeStyle", p.homeStyle)
         .putString("homeStyles", p.homeStyles).putString("homeSizes", p.homeSizes).putInt("screenMode", p.screenMode)
