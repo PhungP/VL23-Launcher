@@ -52,6 +52,9 @@ class VehicleProfile(
     val spec: String get() = listOf(engine, gearbox).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
+// Số cấp để vẽ thanh số (Navara 7, Accord 5); hồ sơ không có bảng tỉ số thì vẽ 7
+val VehicleProfile.gearCount: Int get() = gearRatios.size.takeIf { it > 0 } ?: 7
+
 object Vehicles {
     private val NAVARA = VehicleProfile(
         id = "nissan_navara_2023_vl", brand = "Nissan", model = "Navara", year = 2023, variant = "VL",
@@ -74,13 +77,14 @@ object Vehicles {
     )
 
     private val ACCORD = VehicleProfile(
-        id = "honda_accord_2015_th", brand = "Honda", model = "Accord", year = 2015, variant = "2.4 (Thái Lan)",
-        engine = "Xăng 2.4L i-VTEC hút khí tự nhiên (K24W)", fuel = Fuel.PETROL, turbo = 0,
+        id = "honda_accord_2015_th", brand = "Honda", model = "Accord", year = 2015, variant = "2.4 (Thái Lan)", displacementL = 2.4,
+        engine = "Xăng 2.4L hút khí tự nhiên", fuel = Fuel.PETROL, turbo = 0,
         gearbox = "Tự động 5AT",
-        // Tỉ số hộp số 5AT và cầu cuối là ƯỚC TÍNH (chưa có tài liệu hãng); lốp 215/55R17 chu vi khoảng 2.09 m.
+        // Tỉ số 5AT và truyền lực cuối theo bảng thông số tiếng Thái của Honda Accord 2.4 (slideshare.net/newcars/accord-specifications; trang không ghi
+        // đời xe nên vẫn coi là chưa kiểm chứng); lốp 235/45R18 chu vi khoảng 2.09 m.
         // Nếu số hiển thị sai, dùng Cài đặt > Hiệu chỉnh cấp số hoặc sửa bảng này cho khớp xe thật.
-        gearRatios = doubleArrayOf(2.706, 1.552, 1.000, 0.756, 0.600),
-        finalDrive = 4.357, tireM = 2.09, ratiosVerified = false, sedan = true,
+        gearRatios = doubleArrayOf(2.651, 1.516, 1.037, 0.738, 0.537),
+        finalDrive = 4.437, tireM = 2.09, ratiosVerified = false, sedan = true,
         photos = listOf(
             CarPhoto(R.drawable.accord_night, "Đêm khói", true),
             CarPhoto(R.drawable.accord_desert, "Sa mạc", true),
@@ -92,8 +96,8 @@ object Vehicles {
         homeHide = setOf("boost", "egt", "rail"),
         obdHide = setOf("boost", "egt", "rail", "torque", "torqueNm", "power", "injTiming", "fuelPress"),
         obdAdd = setOf("stft", "ltft", "catTemp", "lambda", "throttle"),
-        skipPids = setOf("78", "23", "5D", "62", "61", "8E", "63"),
-        rpmMax = 8000, rpmRed = 6700, barMax = 7000,
+        skipPids = setOf("78", "23", "5D", "62", "61", "8E", "63", "0A"),   // PID diesel/tăng áp và áp suất nhiên liệu: không hỏi
+        rpmMax = 8000, rpmRed = 6800, barMax = 7000,
     )
 
     private val GENERIC_PETROL = VehicleProfile(

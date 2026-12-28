@@ -32,9 +32,10 @@ private fun date(ms: Long) = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(D
 private fun OverlayPage(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTheme.current
     BackHandler(onBack = close)
-    Box(Modifier.fillMaxSize().background(if (t.p.dark || t.mono != 0) t.bg else t.panel).clickable { }) {
+    Box(Modifier.fillMaxSize().then(if (t.isHud) Modifier.themePageBackground(t) else Modifier.background(if (t.p.dark || t.mono != 0) t.bg else t.panel)).clickable { }) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (t.isHud) ThemeHeader(title, close)
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = t.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 ActionBtn("Đóng", onClick = close)
             }
@@ -45,16 +46,26 @@ private fun OverlayPage(title: String, close: () -> Unit, content: @Composable C
 }
 
 @Composable
-private fun ActionBtn(text: String, onClick: () -> Unit) {
+private fun ActionBtn(text: String, primary: Boolean = true, onClick: () -> Unit) {
     val t = LocalTheme.current
+    if (t.isHud) { ThemeButton(text, primary = primary, onClick = onClick); return }
     Box(Modifier.clip(RoundedCornerShape(10.dp)).background(t.accent).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp)) {
         Text(text, color = t.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
-private fun Cell(label: String, value: String, modifier: Modifier, note: String = "") {
+private fun Cell(label: String, value: String, modifier: Modifier, note: String = "", f: Float? = null) {
     val t = LocalTheme.current
+    if (t.isHud) {
+        // tách đơn vị ra chữ nhỏ khi giá trị là số ("18,4 km")
+        val cut = value.lastIndexOf(' ').takeIf { it > 0 && (value.first().isDigit() || value.first() == '—') } ?: value.length
+        Column(modifier) {
+            ThemeTile(label, value.substring(0, cut), value.substring(cut).trim(), Modifier.fillMaxWidth().height(if (f != null) 86.dp else 68.dp), f = f, size = 26.sp)
+            if (note.isNotEmpty()) Text(note, color = t.muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+        }
+        return
+    }
     Column(modifier.clip(RoundedCornerShape(10.dp)).background(t.panelHi).padding(horizontal = 10.dp, vertical = 6.dp)) {
         Text(label, color = t.muted, fontSize = 14.sp, maxLines = 1)
         Text(value, color = t.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -65,7 +76,16 @@ private fun Cell(label: String, value: String, modifier: Modifier, note: String 
 @Composable
 private fun Line(text: String, strong: Boolean = false) {
     val t = LocalTheme.current
+    if (t.isHud && strong) { ThemeText(text, 15.sp); return }
     Text(text, color = if (strong) t.ink else t.muted, fontSize = if (strong) 18.sp else 15.sp, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
+}
+
+@Composable
+private fun MainMetricCell(modifier: Modifier) {
+    val o by ObdManager.data.collectAsState()
+    val ok = o.status == ObdManager.OK
+    if (Vehicles.current.turbo > 0) Cell("Turbo Boost", num(o.boost?.takeIf { ok }?.toDouble(), 2) + " bar", modifier, if (ok) "từ OBD" else "không có dữ liệu")
+    else Cell("Bướm ga", num(o.ex["throttle"]?.takeIf { ok }?.toDouble(), 0) + " %", modifier, if (ok) "từ OBD" else "không có dữ liệu")
 }
 
 @Composable
@@ -77,7 +97,8 @@ fun TripScreen(close: () -> Unit) {
         val c = s.current
         val measured = c != null && c.speedSamples > 0
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Cell("Tốc độ hiện tại", num(s.speedKmh, 0) + " km/h", Modifier.weight(1f), if (s.speedKmh == null) "không có dữ liệu" else "nguồn " + s.speedSource)
+            if (LocalTheme.current.isHud) MainMetricCell(Modifier.weight(1f))   // bốn giao diện mới: thay tốc độ bằng boost / bướm ga
+            else Cell("Tốc độ hiện tại", num(s.speedKmh, 0) + " km/h", Modifier.weight(1f), if (s.speedKmh == null) "không có dữ liệu" else "nguồn " + s.speedSource)
             Cell("Quãng đường", num(if (measured) c!!.distanceKm else null, 1) + " km", Modifier.weight(1f), if (c != null) "nguồn " + c.distanceSource else "")
             Cell("Tốc độ lớn nhất", num(if (measured) c!!.maxSpeedKmh else null, 0) + " km/h", Modifier.weight(1f))
         }
@@ -90,7 +111,7 @@ fun TripScreen(close: () -> Unit) {
             if (c == null) ActionBtn("Bắt đầu chuyến") { Trips.start() }
             else {
                 ActionBtn("Kết thúc và lưu") { Trips.end() }
-                ActionBtn(if (confirm == "reset") "Bấm lần nữa để xoá" else "Đặt lại") {
+                ActionBtn(if (confirm == "reset") "Bấm lần nữa để xoá" else "Đặt lại", primary = false) {
                     if (confirm == "reset") { Trips.reset(); confirm = "" } else confirm = "reset"
                 }
                 Line("Bắt đầu " + date(c.startTime))
@@ -98,8 +119,16 @@ fun TripScreen(close: () -> Unit) {
         }
         Line("Lịch sử chuyến đi", true)
         if (s.history.isEmpty()) Line("Chưa có chuyến nào được lưu.")
+        val th = LocalTheme.current
         for (r in s.history) {
-            Line(
+            if (th.isHud) Column(Modifier.fillMaxWidth().card().padding(horizontal = 14.dp, vertical = 7.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(date(r.startTime) + (r.endTime?.let { " → " + date(it) } ?: ""), color = th.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(num(r.distanceKm, 1) + " km · lái " + dur(r.drivingTimeMs), color = th.ink, fontSize = 14.sp)
+                }
+                Text("TB " + num(r.averageSpeedKmh, 0) + " · max " + num(r.maxSpeedKmh, 0) + " km/h · " + r.distanceSource, color = th.muted, fontSize = 12.sp)
+            }
+            else Line(
                 date(r.startTime) + (r.endTime?.let { " → " + date(it) } ?: "") + "  •  " + num(r.distanceKm, 1) + " km  •  lái " + dur(r.drivingTimeMs) +
                     "  •  TB " + num(r.averageSpeedKmh, 0) + "  •  max " + num(r.maxSpeedKmh, 0) + " km/h  •  " + r.distanceSource
             )
@@ -128,14 +157,15 @@ fun HealthScreen(close: () -> Unit) {
         }
         Line(d.status)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (m in h.metrics) Cell(m.label, m.valueText(), Modifier.weight(1f), m.statusText())
+            for (m in h.metrics) Cell(m.label, m.valueText(), Modifier.weight(1f), m.statusText(),
+                f = m.reading.value?.toFloat()?.let { when (m.unit) { "V" -> (it - 10f) / 5f; "%" -> it / 100f; else -> it / 120f } } ?: 0f)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionBtn(if (dtc.busy) "Đang đọc…" else "Đọc mã lỗi") { if (!dtc.busy) ObdManager.requestDtc() }
-            if (ObdManager.manualOff) ActionBtn("Kết nối lại") { ObdManager.restart(ctx, loadPrefs(ctx).obdSource) }
+            if (ObdManager.manualOff) ActionBtn("Kết nối lại", primary = false) { ObdManager.restart(ctx, loadPrefs(ctx).obdSource) }
             else {
-                ActionBtn("Kết nối lại") { ObdManager.restart(ctx, loadPrefs(ctx).obdSource) }
-                ActionBtn("Ngắt OBD") { ObdManager.disconnect() }
+                ActionBtn("Kết nối lại", primary = false) { ObdManager.restart(ctx, loadPrefs(ctx).obdSource) }
+                ActionBtn("Ngắt OBD", primary = false) { ObdManager.disconnect() }
             }
         }
         if (dtc.error.isNotEmpty()) Text(dtc.error, color = Color(0xFFE8383D), fontSize = 16.sp)

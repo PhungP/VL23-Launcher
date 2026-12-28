@@ -96,6 +96,7 @@ private class GB {
 @Composable
 private fun rowBrush(i: Int): Brush {
     val t = LocalTheme.current
+    if (t.isHud) return SolidColor(Color.Transparent)   // mỗi dòng nằm trong một khung riêng
     return if (t.mono == 0) {
         if (i % 2 == 0) Brush.horizontalGradient(t.rowHi) else SolidColor(t.rowLo)
     } else SolidColor(if (i % 2 == 0) t.panel else t.bg)
@@ -112,18 +113,23 @@ private fun Group(title: String, build: GB.() -> Unit) {
             title.uppercase(), color = t.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
         )
-        Column(Modifier.fillMaxWidth().clip(shape).border(px(1), if (t.mono == 0) t.line else t.ink.copy(alpha = 0.25f), shape)) {
+        Column(
+            if (t.isHud) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(shape).border(px(1), if (t.mono == 0) t.line else t.ink.copy(alpha = 0.25f), shape),
+            verticalArrangement = Arrangement.spacedBy(if (t.isHud) 6.dp else 0.dp)
+        ) {
             var row = 0
             var i = 0
             while (i < l.size) {
                 val e = l[i]
                 if (e is E.Full) {
-                    e.c(rowBrush(row))
+                    val br = rowBrush(row)
+                    if (t.isHud) Box(Modifier.fillMaxWidth().card()) { e.c(br) } else e.c(br)
                     i++
                 } else {
                     val a = e as E.Tg
                     val b = if (i + 1 < l.size) l[i + 1] as? E.Tg else null
-                    TwoCols(rowBrush(row), a, b)
+                    val br = rowBrush(row)
+                    if (t.isHud) Box(Modifier.fillMaxWidth().card()) { TwoCols(br, a, b) } else TwoCols(br, a, b)
                     i += if (b != null) 2 else 1
                 }
                 row++
@@ -194,6 +200,12 @@ private fun px(n: Int = 1): androidx.compose.ui.unit.Dp =
 private fun Segmented(items: List<String>, sel: Int, onSel: (Int) -> Unit) {
     val t = LocalTheme.current
     val shape = RoundedCornerShape(8.dp)
+    if (t.isHud) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            items.forEachIndexed { i, label -> ThemeButton(label, primary = i == sel, size = 13.sp, height = 34.dp, pad = 10.dp) { onSel(i) } }
+        }
+        return
+    }
     Row(Modifier.clip(shape).border(px(1), t.ink, shape)) {
         items.forEachIndexed { i, label ->
             val on = i == sel
@@ -275,6 +287,7 @@ private fun TpmsDevices(bg: Brush, p: UiPrefs, onChange: (UiPrefs) -> Unit) {
 private fun Btn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val t = LocalTheme.current
     val shape = RoundedCornerShape(8.dp)
+    if (t.isHud) { ThemeButton(text, modifier, size = 14.sp, onClick = onClick); return }
     Box(
         modifier.clip(shape).border(px(1), t.ink, shape).clickable { onClick() }.padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -311,6 +324,7 @@ fun SettingsScreen(
 ) {
     // Cài đặt chia theo chủ đề: mở vào là danh sách, bấm một mục mới hiện phần cài đặt tương ứng (-1 = danh sách)
     var sec by remember { mutableStateOf(-1) }
+    var pickingTheme by remember { mutableStateOf(false) }
     var vehiclePage by remember { mutableStateOf(0) }   // 1 = hành trình, 2 = sức khoẻ xe
     // Phím Back trên màn hình: đang ở một mục thì về danh sách, ở danh sách thì thoát trang Cài đặt
     BackHandler { if (sec >= 0) sec = -1 else onClose() }
@@ -359,7 +373,7 @@ fun SettingsScreen(
 
     Box(
         Modifier.fillMaxSize()
-            .background(if (t.mono == 0) Brush.verticalGradient(t.pageBg) else SolidColor(t.bg))
+            .then(if (t.isHud) Modifier.themePageBackground(t) else Modifier.background(if (t.mono == 0) Brush.verticalGradient(t.pageBg) else SolidColor(t.bg)))
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}
     ) {
         // Nút đóng luôn nổi phía trên, kể cả khi cuộn xuống cuối trang
@@ -372,8 +386,10 @@ fun SettingsScreen(
         LaunchedEffect(sec) { scroll.scrollTo(0) }
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) {
-                Text(if (sec < 0) "Cài đặt" else SETTINGS_SECTIONS[sec].first, color = t.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                if (sec >= 0) {
+                val title = if (sec < 0) "Cài đặt" else SETTINGS_SECTIONS[sec].first
+                if (t.isHud) ThemeText(title, 24.sp) else Text(title, color = t.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                if (sec >= 0 && t.isHud) ThemeButton("‹ Cài đặt", Modifier.align(Alignment.CenterStart).padding(start = 12.dp), size = 14.sp) { sec = -1 }
+                else if (sec >= 0) {
                     Box(
                         Modifier.align(Alignment.CenterStart).padding(start = 12.dp).clip(RoundedCornerShape(10.dp)).background(t.panelHi)
                             .border(px(1), t.line, RoundedCornerShape(10.dp)).clickable { sec = -1 }.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -384,10 +400,13 @@ fun SettingsScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (sec < 0) {
                     val menuShape = RoundedCornerShape(10.dp)
-                    Column(Modifier.fillMaxWidth().clip(menuShape).border(px(1), if (t.mono == 0) t.line else t.ink.copy(alpha = 0.25f), menuShape)) {
+                    Column(
+                        if (t.isHud) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(menuShape).border(px(1), if (t.mono == 0) t.line else t.ink.copy(alpha = 0.25f), menuShape),
+                        verticalArrangement = Arrangement.spacedBy(if (t.isHud) 6.dp else 0.dp)
+                    ) {
                         SETTINGS_SECTIONS.forEachIndexed { i, m ->
                             Row(
-                                Modifier.fillMaxWidth().background(rowBrush(i)).clickable { sec = i }.padding(horizontal = 18.dp, vertical = 14.dp),
+                                Modifier.fillMaxWidth().then(if (t.isHud) Modifier.card() else Modifier.background(rowBrush(i))).clickable { sec = i }.padding(horizontal = 18.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(Modifier.weight(1f)) {
@@ -401,23 +420,23 @@ fun SettingsScreen(
                 }
 
                 if (sec == 0) Group("Giao diện") {
-                    choice(
-                        "Bộ giao diện", listOf("Đồng hồ", "SU-35", "Orange", "Cyber"), listOf(0, 5, 6, 7).indexOf(p.skin).coerceAtLeast(0),
-                        "Đồng hồ: nền đen, dải xanh dương, mục đang chọn màu cam. Ba bộ HUD đổi màu và khung cho mọi trang: SU-35 Combat (cyan neon, góc cắt chéo), " +
-                            "Orange Sport (cam neon, khung lục giác), Cyberpunk (cyan và kim loại cơ khí). Với ba bộ HUD, trang 1 là màn hình HUD toàn màn hình hiện số liệu OBD thật " +
-                            "(không có thanh dock, vuốt ngang để sang trang khác); vẫn đổi được hình xe ở mục Hình nền và khung."
-                    ) {
-                        val sk = listOf(0, 5, 6, 7)[it]
-                        var q = p.copy(skin = sk)
-                        // Bộ HUD + hồ sơ xe có ảnh drift: chọn sẵn ảnh đó cho đúng thiết kế (đổi lại được ở mục Hình xe)
-                        val dp = Vehicles.byId(p.vehicle).photos.indexOfFirst { ph -> ph.res == R.drawable.hud_car }
-                        if (sk >= 5 && dp >= 0 && p.carImg == 0) q = q.copy(carPhoto = dp)
-                        onChange(q)
+                    if (t.isHud) full {
+                        val c = themeChoice(p.skin)
+                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ThemePreview(p, c.skin, Modifier.width(134.dp).height(80.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                Text("Bộ giao diện", color = t.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                ThemeText(c.name, 22.sp)
+                                Text(c.sub, color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                            ThemeButton("Đổi giao diện ›", primary = true, size = 14.sp, height = 40.dp) { pickingTheme = true }
+                        }
                     }
-                    choice(
-                        "Bố cục trang 1", listOf("Bố cục mới", "Thể thao"), p.homeLayout,
-                        "Chỉ áp dụng cho bộ Đồng hồ xe. Bố cục mới: ảnh xe ở giữa và 6 ô chỉ số. Thể thao: đồng hồ vòng tua dạng cung, la bàn và số cấp lớn ở giữa."
-                    ) { onChange(p.copy(homeLayout = it)) }
+                    else line(
+                        "Bộ giao diện",
+                        "Đang dùng: " + themeChoice(p.skin).name + " (" + themeChoice(p.skin).sub + "). Mỗi giao diện có Home, màu và khung riêng cho mọi trang. " +
+                            "Trên Home của SU-35, Orange, Cyber và Clock Premium, nhấn giữ một ô để chọn thông số khác."
+                    ) { Btn("Đổi giao diện ›") { pickingTheme = true } }
                     choice("Cỡ chữ", listOf("Nhỏ", "Vừa", "Lớn", "Rất lớn"), p.textSize) { onChange(p.copy(textSize = it)) }
                     val dm = ctx.resources.displayMetrics
                     choice(
@@ -493,24 +512,10 @@ fun SettingsScreen(
                         "Hình khung thông số", listOf("Vát góc", "Bo tròn", "Lục giác", "Vuông"), p.frameShape,
                         "Hình bao quanh các ô thông số và thanh thông tin ở trang 1."
                     ) { onChange(p.copy(frameShape = it)) }
-                    if (p.homeLayout == 0) {
-                        line(
-                            "Sắp xếp các ô ở trang 1 (kiểu Torque Pro)",
-                            "Mở trang 1 rồi kéo từng ô (ô thông số, thanh trên, cấp số) tới vị trí muốn. Kéo ô vuông ở góc một ô thông số để đổi cỡ. " +
-                                "Chạm vào một ô thông số để chọn thông số, kiểu hiển thị (số, kim, cung, thanh, số điện tử, đồ thị) và cỡ riêng cho ô đó. Bấm Xong để lưu."
-                        ) {
-                            Btn("Bắt đầu") { HomeEdit.on.value = true; homeEvents.value = homeEvents.value + 1; onClose() }
-                        }
-                        if (p.homeOffsets.isNotEmpty() || p.homeSizes.isNotEmpty() || p.homeStyles.isNotEmpty()) {
-                            line("Đưa các ô về vị trí, cỡ và kiểu mặc định") { Btn("Đặt lại") { onChange(p.copy(homeOffsets = "", homeSizes = "", homeStyles = "")) } }
-                        }
-                    } else {
-                        note("Di chuyển ô chỉ dùng được với bố cục mới (không dùng cho bố cục Thể thao).")
-                    }
                 }
 
-                if (sec == 1) Group("HUD (bộ giao diện SU-35, Orange, Cyber)") {
-                    note("Áp dụng khi đang dùng một trong ba bộ giao diện HUD (Cài đặt > Giao diện). Tắt bớt ô để các ô còn lại to và dễ nhìn hơn; ô áp suất lốp chỉ hiện khi bật TPMS ở mục Xe và OBD.")
+                if (sec == 1) Group("Home của SU-35, Orange, Cyber, Clock Premium") {
+                    note("Áp dụng cho bốn giao diện này (Cài đặt > Giao diện). Tắt thông số nào thì ô đó để trống. Ô áp suất lốp hiện khi bật TPMS ở mục Xe và OBD; xe Honda Accord thì luôn hiện.")
                     val hide = p.hudHide.split(",").filter { it.isNotEmpty() }.toSet()
                     fun hudTg(k: String, title: String) = tg(title, k !in hide) { on ->
                         onChange(p.copy(hudHide = (if (on) hide - k else hide + k).joinToString(",")))
@@ -524,18 +529,18 @@ fun SettingsScreen(
                     hudTg("volt", "Điện áp ắc quy")
                     hudTg("fuel", "Mức tiêu thụ nhiên liệu")
                     hudTg("tpms", "Áp suất 4 lốp")
-                    tg("Hiện nút [1] [2] [3] chuyển nhanh bộ HUD", p.hudSwitch) { onChange(p.copy(hudSwitch = it)) }
+                    tg("Hiện nút [1] [2] [3] [4] chuyển nhanh giao diện", p.hudSwitch) { onChange(p.copy(hudSwitch = it)) }
                 }
 
-                if (sec == 1) Group("Trang 1: xe, thông số, cấp số") {
+                if (sec == 1) Group("Trang 1: xe") {
                     choice(
                         "Hình xe", listOf("Ảnh hồ sơ", "Ảnh riêng", "Khung dây", "Bóng xe"), p.carImg,
-                        "Ảnh riêng: chọn ảnh xe của bạn (nên dùng PNG nền trong suốt). Khung dây và Bóng xe là hình vẽ vector, hợp với các bộ giao diện HUD."
+                        "Ảnh riêng: chọn ảnh xe của bạn (nên dùng PNG nền trong suốt). Khung dây và Bóng xe là hình vẽ vector."
                     ) { onChange(p.copy(carImg = it)) }
                     full { bg -> Line(bg, "Màu chữ") { Swatches(p.homeText) { onChange(p.copy(homeText = it)) } } }
                     full { bg -> Line(bg, "Màu viền hộp") { Swatches(p.homeLine) { onChange(p.copy(homeLine = it)) } } }
                     full { bg -> Line(bg, "Màu số cấp") { Swatches(p.homeGear) { onChange(p.copy(homeGear = it)) } } }
-                    note("Chọn màu cho chữ, viền các hộp và số cấp ở trang 1. Ô tròn có chữ A là theo màu của giao diện đang dùng.")
+                    note("Chọn màu cho chữ, viền các hộp và số cấp của các ô kiểu đồng hồ. Ô tròn có chữ A là theo màu của giao diện đang dùng.")
                     if (p.carImg == 0) {
                         val photos = Vehicles.byId(p.vehicle).photos
                         if (photos.size > 1) choice(
@@ -545,46 +550,9 @@ fun SettingsScreen(
                     }
                     if (p.carImg == 1) line("Ảnh xe của bạn") { Btn("Chọn ảnh") { pickCar.launch("image/*") } }
                     choice(
-                        "Hiển thị cấp số", listOf("Số thể thao", "Ô cấp số"), p.gearStyle,
-                        "Số thể thao: một chữ số to, nghiêng, không khung. Ô cấp số: chữ số nằm trong một ô có nhãn GEAR."
-                    ) { onChange(p.copy(gearStyle = it)) }
-                    line("Số ô thông số", "Từ 2 đến 10 ô, chia đều cho hai cột trái và phải (nhiều ô thì mỗi ô thấp lại). Áp dụng cho bố cục mới.") {
-                        Stepper("${p.homeCount.coerceIn(2, 10)} ô", { onChange(p.copy(homeCount = (p.homeCount - 1).coerceIn(2, 10))) }, { onChange(p.copy(homeCount = (p.homeCount + 1).coerceIn(2, 10))) })
-                    }
-                    choice(
                         "Độ dày viền ô", listOf("Không", "Mảnh", "Vừa", "Dày", "Rất dày"), p.tileBorder,
-                        "Độ dày đường viền của các hộp thông số OBD, áp dụng cho trang 1 và trang OBD. Vừa là độ dày như các bản trước."
+                        "Độ dày đường viền của các hộp thông số ở trang OBD. Vừa là độ dày như các bản trước."
                     ) { onChange(p.copy(tileBorder = it)) }
-                    choice(
-                        "Chiều cao ô", listOf("Rất thấp", "Thấp", "Vừa", "Đầy hàng"), p.homeThick,
-                        "Đầy hàng: ô lấp đầy cột như các bản trước. Thấp hơn thì ô thấp lại và lộ ra nhiều ảnh xe hơn; ô quá thấp tự chuyển thành một hàng nhãn và số."
-                    ) { onChange(p.copy(homeThick = it)) }
-                    choice(
-                        "Kiểu hiển thị ô", TILE_STYLES, p.homeStyle,
-                        "Kiểu mặc định cho mọi ô. Muốn mỗi ô một kiểu: Bắt đầu sắp xếp ở mục \"Sắp xếp các ô ở trang 1\" (nhóm Hình nền và khung) rồi chạm vào ô."
-                    ) { onChange(p.copy(homeStyle = it)) }
-                    val slotCount = p.homeCount.coerceIn(2, 10)
-                    val slots = parseHomeTiles(p.homeTiles, slotCount)
-                    val leftCount = (slotCount + 1) / 2
-                    val slotNames = List(slotCount) { i -> if (i < leftCount) "Ô trái " + (i + 1) else "Ô phải " + (i - leftCount + 1) }
-                    val pool = homePool(Vehicles.byId(p.vehicle))
-                    fun setSlot(i: Int, d: Int) {
-                        val cur = pool.indexOfFirst { it.key == slots[i] }.coerceAtLeast(0)
-                        val nk = pool[(cur + d + pool.size) % pool.size].key
-                        onChange(p.copy(homeTiles = slots.toMutableList().also { it[i] = nk }.joinToString(",")))
-                    }
-                    slots.forEachIndexed { i, k ->
-                        line(slotNames[i]) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(homeMetric(k).label, color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(190.dp))
-                                Btn("◀") { setSlot(i, -1) }
-                                Btn("▶") { setSlot(i, 1) }
-                            }
-                        }
-                    }
-                    line("Khôi phục thông số mặc định", "Thông số chỉ hiện khi xe thực sự trả về giá trị; chưa có thì hiện --. Áp dụng cho bộ giao diện Đồng hồ (bố cục mới); ba bộ HUD dùng các ô riêng ở mục Hiển thị > HUD.") {
-                        Btn("Khôi phục") { onChange(p.copy(homeTiles = UiPrefs().homeTiles)) }
-                    }
                 }
 
                 if (sec == 1) Group("Trang OBD: kiểu hiển thị thông số") {
@@ -596,7 +564,7 @@ fun SettingsScreen(
                             { onChange(p.copy(obdStyle = (p.obdStyle + 1) % 7)) }
                         )
                     }
-                    choice("Số cột thông số", listOf("3", "4", "5", "6"), p.obdCols.coerceIn(3, 6) - 3, "Ít cột thì ô to, dễ nhìn; nhiều cột thì hiện được nhiều thông số cùng lúc. Độ dày viền chỉnh ở nhóm Trang 1.") { onChange(p.copy(obdCols = it + 3)) }
+                    choice("Số cột thông số", listOf("3", "4", "5", "6"), p.obdCols.coerceIn(3, 6) - 3, "Ít cột thì ô to, dễ nhìn; nhiều cột thì hiện được nhiều thông số cùng lúc. Độ dày viền chỉnh ở nhóm Trang 1: xe.") { onChange(p.copy(obdCols = it + 3)) }
                 }
 
                 if (sec == 2) Group("TPMS: áp suất lốp (cảm biến mua ngoài)") {
@@ -617,7 +585,7 @@ fun SettingsScreen(
                     }
                     note(
                         "Cảm biến nắp van Bluetooth (tên TPMS1_..., TPMS4_...) được giải mã sẵn; các loại khác chỉ hiện dữ liệu thô để đối chiếu. " +
-                            "Sau khi bật, lên trang 1, bấm Bắt đầu sắp xếp rồi chạm vào một ô và chọn Lốp trước trái, Lốp trước phải, Lốp sau trái, Lốp sau phải (áp suất) hoặc Nhiệt độ lốp. " +
+                            "Sau khi bật, Home của SU-35, Orange, Cyber, Clock Premium hiện bốn ô áp suất quanh xe; xe Honda Accord có thêm hàng bốn lốp ở Clock Classic. " +
                             "Cảm biến báo áp suất tuyệt đối nên mặc định trừ áp khí quyển khoảng 1,01 bar; nếu số lệch so với đồng hồ đo lốp thì chỉnh ở mục Hiệu chỉnh. " +
                             "Phần giải mã chưa kiểm tra được với cảm biến thật của bạn, nếu số bất thường hãy gửi dòng dữ liệu thô ở trên để chỉnh lại."
                     )
@@ -873,6 +841,14 @@ fun SettingsScreen(
     }
     if (vehiclePage == 1) TripScreen { vehiclePage = 0 }
     if (vehiclePage == 2) HealthScreen { vehiclePage = 0 }
+    if (pickingTheme) ThemePicker(p, { sk ->
+        var q = p.copy(skin = sk)
+        // SU-35, Orange, Cyber + hồ sơ xe có ảnh drift: chọn sẵn ảnh đó cho đúng thiết kế (đổi lại được ở mục Hình xe)
+        val dp = Vehicles.byId(p.vehicle).photos.indexOfFirst { ph -> ph.res == R.drawable.hud_car }
+        if (sk in 5..7 && dp >= 0 && p.carImg == 0) q = q.copy(carPhoto = dp)
+        onChange(q)
+        pickingTheme = false
+    }) { pickingTheme = false }
 }
 
 fun isDefaultHome(ctx: Context): Boolean {

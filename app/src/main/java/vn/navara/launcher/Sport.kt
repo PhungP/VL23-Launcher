@@ -161,8 +161,8 @@ fun SportGauge(rpm: Float, gear: Int?, ok: Boolean, heading: Float?, modifier: M
                 color = t.muted.toArgb()
             }
             drawIntoCanvas { cv ->
-                for (k in 0..6) {
-                    val a = Math.toRadians((ARC_START + ARC_SWEEP * k / 6f).toDouble())
+                for (k in 0..RPM_MAX / 1000) {   // số trên mặt đồng hồ theo thang của hồ sơ xe (Navara 0–6, Accord 0–8)
+                    val a = Math.toRadians((ARC_START + ARC_SWEEP * (k * 1000f / RPM_MAX)).toDouble())
                     val rr = rad * 0.68f
                     cv.nativeCanvas.drawText(k.toString(), c.x + (rr * cos(a)).toFloat(), c.y + (rr * sin(a)).toFloat() + paint.textSize * 0.35f, paint)
                 }

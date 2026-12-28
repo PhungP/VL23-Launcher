@@ -15,7 +15,7 @@ const val MAX_PROFILES = 100
 val FUELS = listOf("PETROL", "DIESEL")
 val VEHICLE_TYPES = listOf("SEDAN", "PICKUP", "SUV", "HATCHBACK", "OTHER")
 val DRIVETRAINS = listOf("", "FWD", "RWD", "AWD", "4WD")
-val SKINS = listOf(0, 5, 6, 7)   // 0 Đồng hồ, 5 HUD SU-35, 6 HUD Orange, 7 HUD Cyber
+val SKINS = listOf(0, 5, 6, 7, 8)   // 0 Clock Classic, 5 SU-35, 6 Orange, 7 Cyber, 8 Clock Premium
 
 /** Ngưỡng cảnh báo riêng của xe; null = dùng cài đặt chung. */
 data class AlertOverride(

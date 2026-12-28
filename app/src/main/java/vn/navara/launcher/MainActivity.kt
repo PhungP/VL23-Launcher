@@ -321,6 +321,8 @@ fun Modifier.card(shape: Shape = RoundedCornerShape(14.dp), selected: Boolean = 
         selected -> t.accent
         else -> t.ink.copy(alpha = if (t.mono != 0) 0.45f else 0.28f)
     }
+    // SU-35, Orange, Cyber, Premium: khung riêng của giao diện (trừ nút tròn)
+    if (t.isHud && shape != CircleShape) return this.themeFrame(t, if (special || selected) line else null, border)
     val bw = if (border >= 0f) border else if (selected || special) 2.5f else 1.5f
     val m = this.clip(shape).background(t.panelG)
     return if (bw > 0f) m.border(bw.dp, line, shape) else m
@@ -411,6 +413,7 @@ fun Root(applyBars: (Boolean) -> Unit) {
 fun Background() {
     val t = LocalTheme.current
     if (t.mono != 0) return   // bộ Số đen / Số trắng: nền đen hoặc trắng trơn; các bộ còn lại dùng hình nền chọn trong Cài đặt
+    if (t.isHud && t.p.bgStyle == 0) { Box(Modifier.fillMaxSize().themePageBackground(t)); return }
     when (t.p.bgStyle) {
         1 -> Topo(Modifier.fillMaxSize(), t.accent2.copy(alpha = if (t.p.dark) 0.35f else 0.25f), null)
         2 -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bg, t.accent2.copy(alpha = 0.35f)))))
@@ -526,10 +529,9 @@ fun HomePage(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
     val th = LocalTheme.current
     // Trang 1 có ảnh xe riêng nên không hiện hình nền chung: phủ nền đặc phía sau
     Box(Modifier.fillMaxSize().background(th.bg)) {
-        if (th.isHud) HudHome(obd, media)
+        if (th.isHud) DashHome(obd, media, onGrant, nav)
         else if (th.mono != 0) HomeDigital(obd, media, onGrant, nav)
-        else if (th.p.homeLayout == 1) HomeSport(obd, media, onGrant, nav)
-        else HomeClassic(obd, media, onGrant, nav)
+        else HomeSport(obd, media, onGrant, nav)
     }
 }
 
@@ -576,13 +578,11 @@ private fun MiniNowPlaying(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
     }
 }
 
-@Composable
-private fun HomeClassic(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: Nav) = HomeCluster(obd, media, onGrant, nav)
 
 // Trang 1 bố cục thể thao (như bản v36, đã bỏ dải số dưới đồng hồ): bên trái đồng hồ vòng tua dạng cung có la bàn và số cấp lớn ở giữa,
 // bốn ô chỉ số; bên phải giờ, thời tiết, ảnh xe, ô đang phát.
 @Composable
-private fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
+internal fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
     val ww by WeatherManager.state.collectAsState()
     val obdOk = obd.status == ObdManager.OK
     val temp = if (ww != null) "${ww!!.temp}°C" else "--"
@@ -595,7 +595,11 @@ private fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: 
         Column(Modifier.weight(1.05f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SportGauge(rpm, obd.gear, obdOk, heading, Modifier.fillMaxWidth().weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("BOOST", if (obdOk) "%.2f bar".format(boost) else "--", if (obdOk) boost / 2f else null, Modifier.weight(1f))
+                if (Vehicles.current.turbo > 0) StatTile("BOOST", if (obdOk) "%.2f bar".format(boost) else "--", if (obdOk) boost / 2f else null, Modifier.weight(1f))
+                else {   // máy hút khí tự nhiên (Accord): không có boost, hiện bướm ga
+                    val thr = obd.ex["throttle"]
+                    StatTile("THROTTLE", if (obdOk && thr != null) "${thr.roundToInt()}%" else "--", if (obdOk && thr != null) thr / 100f else null, Modifier.weight(1f))
+                }
                 StatTile("LOAD", if (obdOk && obd.load != null) "${load.roundToInt()}%" else "--", if (obdOk) load / 100f else null, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -616,6 +620,7 @@ private fun HomeSport(obd: ObdData, media: MediaInfo, onGrant: () -> Unit, nav: 
                 }
             }
             HeroPhoto(Modifier.fillMaxWidth().weight(1f))
+            if (isAccord()) TpmsStrip(nav.settings)   // Honda Accord: áp suất bốn lốp từ cảm biến Bluetooth
             MiniNowPlaying(media, onGrant, nav)
         }
     }
@@ -865,18 +870,22 @@ fun Chip(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 // Nút tròn và ô thông tin trên bản đồ: màu theo bản đồ (sáng/tối), không theo giao diện chung
 @Composable
 private fun MapBtn(bg: Color, border: Color, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val t = LocalTheme.current
+    val skin = if (t.isHud) Modifier.themeSurface(t, if (bg == t.accent) t.accent else t.bg, if (border == t.accent) t.accent else t.line2, 1.4f)
+        else Modifier.clip(CircleShape).background(bg).border(2.dp, border, CircleShape)
     Box(
-        Modifier.size(54.dp).clip(CircleShape).background(bg).border(2.dp, border, CircleShape).clickable(onClick = onClick),
+        Modifier.size(54.dp).then(skin).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { content() }
 }
 
 @Composable
 private fun MapChip(bg: Color, modifier: Modifier = Modifier, border: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTheme.current
+    val skin = if (t.isHud) Modifier.themeSurface(t, bg, border ?: t.line) else Modifier.clip(RoundedCornerShape(10.dp)).background(bg)
+        .then(if (border != null) Modifier.border(2.dp, border, RoundedCornerShape(10.dp)) else Modifier)
     Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(bg)
-            .then(if (border != null) Modifier.border(2.dp, border, RoundedCornerShape(10.dp)) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.then(skin).padding(horizontal = 10.dp, vertical = 6.dp),
         content = content
     )
 }
@@ -890,8 +899,9 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
     // Màu bản đồ độc lập với giao diện: 0 theo giao diện, 1 luôn sáng, 2 luôn tối
     val mapDark = when (t.p.mapStyle) { 1 -> false; 2 -> true; else -> if (t.mono != 0) t.mono == 1 else true }
     val hu = t.p.mapHeadingUp
-    val ovBg = if (mapDark) Color(0xF2141A2E) else Color(0xF2FFFFFF)
-    val ovInk = if (mapDark) Color(0xFFF2F5FA) else Color(0xFF1A1F2E)
+    // SU-35, Orange, Cyber, Premium: nút và khung trên bản đồ theo giao diện, kể cả khi bản đồ sáng
+    val ovBg = if (t.isHud) t.panel.copy(alpha = 0.95f) else if (mapDark) Color(0xF2141A2E) else Color(0xF2FFFFFF)
+    val ovInk = if (t.isHud) t.ink else if (mapDark) Color(0xFFF2F5FA) else Color(0xFF1A1F2E)
     val g = rememberGps()
     val l = g.loc
     var showNav by remember { mutableStateOf(false) }
@@ -1089,6 +1099,15 @@ fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
             // ---- Trái: ảnh album phủ kín cả ô (rộng bằng ô, khoảng nửa trang); thông số bài hát nằm ở đáy ảnh ----
             Box(Modifier.weight(0.95f).fillMaxHeight().card().clickable { openPlayerApp(ctx, c) }, contentAlignment = Alignment.Center) {
                 if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else if (LocalTheme.current.isHud) {
+                    val th = LocalTheme.current
+                    Canvas(Modifier.fillMaxSize()) {
+                        val o = Offset(size.width / 2, size.height * 0.4f)
+                        drawCircle(Brush.radialGradient(listOf(th.accent.copy(alpha = 0.35f), Color.Transparent), o, 130.dp.toPx()), 130.dp.toPx(), o)
+                        listOf(78, 58, 38).forEach { drawCircle(th.line2.copy(alpha = 0.7f), it.dp.toPx(), o, style = androidx.compose.ui.graphics.drawscope.Stroke((if (it == 78) 1.6f else 0.8f).dp.toPx())) }
+                    }
+                    Icon(Icons.Filled.MusicNote, null, tint = th.accent, modifier = Modifier.align(androidx.compose.ui.BiasAlignment(0f, -0.22f)).size(62.dp))
+                }
                 else Icon(Icons.Filled.MusicNote, null, tint = Acc2, modifier = Modifier.size(72.dp))
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth()
@@ -1130,10 +1149,13 @@ fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
                 // Khối thông tin bài hát chiếm phần chiều cao còn lại sau khi nút điều khiển, thanh tua và thời gian đã có chỗ.
                 // Tên bài, nghệ sĩ và album luôn một dòng, cỡ chữ cố định; dòng nào dài hơn khung thì chạy chữ (marquee) để đọc hết.
                 Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    Text("ĐANG PHÁT", color = Acc, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    val th = LocalTheme.current
+                    Text("ĐANG PHÁT", color = Acc, fontSize = if (th.isHud) 13.sp else 17.sp, fontWeight = FontWeight.Bold, letterSpacing = if (th.isHud) 2.sp else 0.sp)
                     Text(
                         if (media.title.isEmpty()) (if (starting) "Đang khởi động trình phát…" else "Chưa có nhạc đang phát") else media.title,
-                        color = if (media.title.isEmpty()) Muted else Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                        color = if (media.title.isEmpty()) Muted else Ink, fontSize = 26.sp, fontWeight = if (th.isHud) th.titleWeight else FontWeight.Bold,
+                        fontStyle = if (th.isHud) th.slant else androidx.compose.ui.text.font.FontStyle.Normal,
+                        letterSpacing = if (th.isHud) th.titleSpacing else 0.sp,
                         maxLines = 1, softWrap = false,
                         modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp)
                     )
@@ -1151,10 +1173,12 @@ fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
                         )
                     }
                 }
+                val th = LocalTheme.current
+                val side = if (th.isHud) Modifier.size(56.dp, 46.dp).themeSurface(th, th.panel, th.accent.copy(alpha = 0.85f), 1.2f) else Modifier.size(48.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.SkipPrevious, null, tint = Ink, modifier = Modifier.size(48.dp).clickable { c?.transportControls?.skipToPrevious() })
+                    Icon(Icons.Filled.SkipPrevious, null, tint = Ink, modifier = side.clickable { c?.transportControls?.skipToPrevious() }.padding(if (th.isHud) 8.dp else 0.dp))
                     Box(
-                        Modifier.size(64.dp).clip(CircleShape).background(Acc)
+                        (if (th.isHud) Modifier.size(68.dp, 64.dp).themeSurface(th, th.accent) else Modifier.size(64.dp).clip(CircleShape).background(Acc))
                                                         .clickable {
                                 if (c == null) {
                                     // chưa có trình phát nào chạy (vừa khởi động xe): đánh thức ứng dụng nhạc đã dùng lần trước và phát
@@ -1168,7 +1192,7 @@ fun MusicPage(media: MediaInfo, onGrant: () -> Unit, nav: Nav) {
                     ) {
                         Icon(if (media.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, tint = LocalTheme.current.onAccent, modifier = Modifier.size(38.dp))
                     }
-                    Icon(Icons.Filled.SkipNext, null, tint = Ink, modifier = Modifier.size(48.dp).clickable { c?.transportControls?.skipToNext() })
+                    Icon(Icons.Filled.SkipNext, null, tint = Ink, modifier = side.clickable { c?.transportControls?.skipToNext() }.padding(if (th.isHud) 8.dp else 0.dp))
                 }
                 Spacer(Modifier.height(4.dp))
                 Bar(if (media.dur > 0) media.pos.toFloat() / media.dur else 0f)
@@ -1266,6 +1290,17 @@ fun MiniGauge(boost: Float, color: Color) {
 @Composable
 fun NavItem(label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit, ink: Color? = null, icon: @Composable (Color) -> Unit) {
     val c = if (active) Acc else (ink ?: Ink)
+    val t = LocalTheme.current
+    if (t.isHud) {
+        Box(modifier.fillMaxHeight().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            if (active) {
+                Box(Modifier.size(54.dp, 35.dp).themeSurface(t, t.accent.copy(alpha = 0.16f)))
+                Box(Modifier.align(Alignment.TopCenter).size(26.dp, 3.dp).background(t.accent))
+            }
+            icon(c)
+        }
+        return
+    }
     Column(
         modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1297,9 +1332,9 @@ fun BottomBar(nav: Nav, boost: Float?, showBoost: Boolean, modifier: Modifier = 
     val obd = rememberObd()
     val bi = intArrayOf(26, 30, 34, 38)[t.p.iconSize.coerceIn(0, 3)]
     val cluster = t.mono == 0
-    val bg = if (mapDark != null) Color.Transparent else if (cluster) Color(0xFF050608).copy(alpha = t.pa) else when (mapDark) { null -> t.panel.copy(alpha = 0.96f); true -> Color(0xF2141A2E); false -> Color(0xF2FFFFFF) }
-    val ink: Color? = if (mapDark == false) Color(0xFF1A1F2E) else if (cluster) null else when (mapDark) { null -> null; true -> Color(0xFFF2F5FA); false -> Color(0xFF1A1F2E) }
-    val strip = if (cluster) Brush.horizontalGradient(listOf(t.blueDeep, t.blueLight, t.blueDeep)) else Brush.horizontalGradient(listOf(t.ink.copy(alpha = 0.4f), t.ink.copy(alpha = 0.4f)))
+    val bg = if (t.isHud) t.bg.copy(alpha = 0.96f) else if (mapDark != null) Color.Transparent else if (cluster) Color(0xFF050608).copy(alpha = t.pa) else when (mapDark) { null -> t.panel.copy(alpha = 0.96f); true -> Color(0xF2141A2E); false -> Color(0xF2FFFFFF) }
+    val ink: Color? = if (t.isHud) null else if (mapDark == false) Color(0xFF1A1F2E) else if (cluster) null else when (mapDark) { null -> null; true -> Color(0xFFF2F5FA); false -> Color(0xFF1A1F2E) }
+    val strip = if (t.isHud) Brush.verticalGradient(0f to t.line2, 0.47f to t.line2, 0.47f to Color.Transparent, 1f to Color.Transparent) else if (cluster) Brush.horizontalGradient(listOf(t.blueDeep, t.blueLight, t.blueDeep)) else Brush.horizontalGradient(listOf(t.ink.copy(alpha = 0.4f), t.ink.copy(alpha = 0.4f)))
     Column(modifier) {
     Box(Modifier.fillMaxWidth().height(3.dp).background(strip))
     Row(

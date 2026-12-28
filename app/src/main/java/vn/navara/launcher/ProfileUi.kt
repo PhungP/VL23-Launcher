@@ -66,7 +66,7 @@ private sealed class PScreen {
 
 private fun fuelName(f: String) = if (f == "DIESEL") "Dầu" else "Xăng"
 private fun typeName(t: String) = when (t) { "SEDAN" -> "Sedan"; "PICKUP" -> "Bán tải"; "SUV" -> "SUV"; "HATCHBACK" -> "Hatchback"; else -> "Khác" }
-private fun skinName(s: Int) = when (s) { 5 -> "HUD SU-35"; 6 -> "HUD Orange"; 7 -> "HUD Cyber"; else -> "Đồng hồ" }
+private fun skinName(s: Int) = themeChoice(s).name
 private fun plain(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").replace('đ', 'd')
 
 private fun summary(d: ProfileData): String = listOf(

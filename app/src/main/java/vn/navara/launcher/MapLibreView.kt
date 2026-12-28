@@ -3,6 +3,7 @@ package vn.navara.launcher
 import android.location.Location
 import android.view.Gravity
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -208,9 +209,12 @@ fun MapLibrePane(
 
     // Tuyến dẫn đường (vẽ lại khi đổi tuyến hoặc khi style bản đồ nạp lại)
     val navSt by Navigator.state.collectAsState()
-    LaunchedEffect(navSt.ver, styleReady, map) {
+    val th = LocalTheme.current
+    val routeColor = if (th.isHud) "#%06X".format(0xFFFFFF and th.accent.toArgb()) else "#2F7BFF"   // tuyến đường theo màu giao diện
+    LaunchedEffect(navSt.ver, styleReady, map, routeColor) {
         val m = map ?: return@LaunchedEffect
         if (!styleReady) return@LaunchedEffect
+        m.style?.getLayer("route-line")?.setProperties(PropertyFactory.lineColor(routeColor))
         val r = navSt.route
         val line = if (r == null) EMPTY else {
             "{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" +

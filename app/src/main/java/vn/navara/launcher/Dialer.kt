@@ -80,12 +80,12 @@ fun DialerScreen(onClose: () -> Unit) {
     )
     Box(
         Modifier.fillMaxSize()
-            .background(if (t.mono == 0) Brush.verticalGradient(t.pageBg) else SolidColor(t.bg))
+            .then(if (t.isHud) Modifier.themePageBackground(t) else Modifier.background(if (t.mono == 0) Brush.verticalGradient(t.pageBg) else SolidColor(t.bg)))
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
-                Text("Gọi điện", color = t.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                if (t.isHud) ThemeText("Gọi điện", 23.sp) else Text("Gọi điện", color = t.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Icon(
                     Icons.Filled.Close, null, tint = t.ink,
                     modifier = Modifier.align(Alignment.CenterEnd).clickable { onClose() }.padding(horizontal = 18.dp, vertical = 10.dp).size(30.dp)
@@ -104,8 +104,9 @@ fun DialerScreen(onClose: () -> Unit) {
                         )
                     }
                     Box(
-                        Modifier.fillMaxWidth().height(64.dp).panel(12.dp, line = if (t.mono == 0) t.green else null)
-                            .background(if (t.mono == 0) t.green.copy(alpha = 0.18f) else Color.Transparent)
+                        Modifier.fillMaxWidth().height(64.dp).then(
+                            if (t.isHud) Modifier.themeSurface(t, Color(0xFF0C2A1D), t.green, 1.8f)
+                            else Modifier.panel(12.dp, line = if (t.mono == 0) t.green else null).background(if (t.mono == 0) t.green.copy(alpha = 0.18f) else Color.Transparent))
                             .clickable { call() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -134,7 +135,7 @@ fun DialerScreen(onClose: () -> Unit) {
                                         .clickable { if (num.length < 24) num += main; msg = "" },
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(main, color = t.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                                    Text(main, color = t.ink, fontSize = 28.sp, fontWeight = if (t.isHud) t.numWeight else FontWeight.Bold, fontStyle = if (t.isHud) t.slant else androidx.compose.ui.text.font.FontStyle.Normal, lineHeight = 30.sp)
                                     if (sub.isNotEmpty()) Text(sub, color = t.muted, fontSize = 11.sp, letterSpacing = 1.sp)
                                 }
                             }
@@ -157,6 +158,7 @@ fun DialerScreen(onClose: () -> Unit) {
 @Composable
 private fun DialBtn(text: String, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTheme.current
+    if (t.isHud) { ThemeButton(text, modifier, size = 14.sp, height = 46.dp, pad = 6.dp, onClick = onClick); return }
     Box(modifier.height(46.dp).panel(8.dp).clickable { onClick() }, contentAlignment = Alignment.Center) {
         Text(text, color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }

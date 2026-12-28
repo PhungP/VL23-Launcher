@@ -34,12 +34,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Sơ đồ số 1 đến 7 kiểu đồng hồ xe: đường xanh dương phía trên, các số màu trắng từ trái sang phải,
+// Sơ đồ số 1 đến số cấp của xe, kiểu đồng hồ xe: đường xanh dương phía trên, các số màu trắng từ trái sang phải,
 // ô vuông viền trắng bao ngoài số đang cài và trượt (nảy nhẹ) giữa các số khi sang số. Chưa biết số thì ô vuông mờ đi.
 @Composable
 fun GearStrip(gear: Int?, modifier: Modifier = Modifier, height: Dp = 58.dp, rail: Boolean = true) {
     val t = LocalTheme.current
-    val target = if (gear != null) (gear - 1).coerceIn(0, 6).toFloat() else 0f
+    val target = if (gear != null) (gear - 1).coerceIn(0, Vehicles.current.gearCount - 1).toFloat() else 0f
     val pos by animateFloatAsState(target, spring(dampingRatio = 0.8f, stiffness = 380f), label = "gearPos")
     val vis by animateFloatAsState(if (gear != null) 1f else 0f, tween(200), label = "gearVis")
     Column(modifier.height(height)) {
@@ -48,10 +48,11 @@ fun GearStrip(gear: Int?, modifier: Modifier = Modifier, height: Dp = 58.dp, rai
             Spacer(Modifier.height(6.dp))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val cw = maxWidth / 7
+            val n = Vehicles.current.gearCount
+            val cw = maxWidth / n
             val sq = minOf(maxHeight, cw - 4.dp)
             Row(Modifier.fillMaxSize()) {
-                for (i in 1..7) {
+                for (i in 1..n) {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         Text(i.toString(), color = t.ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -71,13 +72,13 @@ fun GearBar(gear: Int?, modifier: Modifier = Modifier) {
     GearStrip(gear, modifier, 56.dp)
 }
 
-// Kiểu đồng hồ điện tử: 7 ô vuông viền mảnh, ô số đang cài đảo màu (nền đen chữ trắng hoặc nền trắng chữ đen)
+// Kiểu đồng hồ điện tử: mỗi cấp số một ô vuông viền mảnh, ô số đang cài đảo màu (nền đen chữ trắng hoặc nền trắng chữ đen)
 @Composable
 fun GearLed(gear: Int?, modifier: Modifier = Modifier, height: Dp = 44.dp) {
     val t = LocalTheme.current
     val shape = RoundedCornerShape(4.dp)
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (i in 1..7) {
+        for (i in 1..Vehicles.current.gearCount) {
             val f by animateFloatAsState(if (gear == i) 1f else 0f, tween(120), label = "gearLed")
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(shape)

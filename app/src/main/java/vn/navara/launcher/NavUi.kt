@@ -131,8 +131,9 @@ fun NavBanner(ns: NavState, bg: Color, ink: Color, accent: Color, onAccent: Colo
     val r = ns.route ?: return
     val step = r.steps.getOrNull(ns.nextIdx) ?: return
     val shape = RoundedCornerShape(14.dp)
+    val t = LocalTheme.current
     Row(
-        modifier.widthIn(max = 340.dp).clip(shape).background(bg).border(2.dp, accent, shape).padding(8.dp),
+        modifier.widthIn(max = 340.dp).then(if (t.isHud) Modifier.themeSurface(t, bg, accent, 1.6f) else Modifier.clip(shape).background(bg).border(2.dp, accent, shape)).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).background(accent), contentAlignment = Alignment.Center) {
@@ -161,11 +162,13 @@ fun NavBanner(ns: NavState, bg: Color, ink: Color, accent: Color, onAccent: Colo
 fun NavSummary(ns: NavState, bg: Color, ink: Color, onStop: () -> Unit, modifier: Modifier = Modifier) {
     val eta = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(System.currentTimeMillis() + (ns.remainS * 1000).toLong()))
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.clip(RoundedCornerShape(10.dp)).background(bg).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        val t = LocalTheme.current
+        Column((if (t.isHud) Modifier.themeSurface(t, bg, t.line) else Modifier.clip(RoundedCornerShape(10.dp)).background(bg)).padding(horizontal = 12.dp, vertical = 6.dp)) {
             Text(fmtDur(ns.remainS) + "  •  " + fmtDist(ns.remainM), color = ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Đến nơi lúc $eta", color = ink, fontSize = 14.sp)
         }
-        Box(
+        if (t.isHud) ThemeButton("Dừng", primary = true, size = 17.sp, height = 48.dp, pad = 18.dp, onClick = onStop)
+        else Box(
             Modifier.height(54.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFE8383D))
                 .clickable(onClick = onStop).padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center

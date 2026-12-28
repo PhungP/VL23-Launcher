@@ -160,7 +160,8 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
             ShiftBar(smoothF(if (ok) obd.rpm.toFloat() else 0f, 200).toInt())
             Spacer(Modifier.height(6.dp))
             val rpmShow = smoothF(obd.rpm.toFloat(), 200).roundToInt().coerceIn(0, 9999)
-            if (digital) {
+            if (t.isHud) HudObdHead(if (ok) rpmShow else null, if (ok) obd.gear else null, peaks["rpm"]) { peaks.clear() }
+            else if (digital) {
                 val segOff = t.ink.copy(alpha = 0.08f)
                 val mono = FontFamily.Monospace
                 val spd = if (ok) obd.speed.coerceIn(0, 999) else 0
@@ -207,9 +208,15 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
                         (if (dtc != null) " • ${dtc.toInt()} lỗi lưu" else ""),
                     color = if (mil != null && mil > 0f) t.accent else t.muted, fontSize = 15.sp, modifier = Modifier.weight(1f)
                 )
+                if (t.isHud) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeButton("Hành trình", size = 12.sp, height = 28.dp, pad = 12.dp) { open = 1 }
+                    ThemeButton("Sức khoẻ xe", size = 12.sp, height = 28.dp, pad = 12.dp) { open = 2 }
+                    ThemeButton("Chọn thông số", size = 12.sp, height = 28.dp, pad = 12.dp) { picking = true }
+                } else {
                 Text("Hành trình ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open = 1 }.padding(4.dp))
                 Text("Sức khoẻ xe ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open = 2 }.padding(4.dp))
                 Text("Chọn thông số ›", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { picking = true }.padding(4.dp))
+                }
             }
             if (tiles.isEmpty()) {
                 Text(if (!ok) obd.status else if (enabled.isEmpty()) "Chưa chọn thông số nào. Chạm “Chọn thông số”." else "Đang đọc danh sách thông số từ xe…", color = t.muted, fontSize = 18.sp)
@@ -226,7 +233,13 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(tiles, key = { it.key }) { tl ->
-                        if (styleSel == 0) TileView(tl, valueOf(obd, tl.key) ?: 0f, peaks[tl.key], digital)
+                        if (styleSel == 0 && t.isHud) {
+                            val v = valueOf(obd, tl.key) ?: 0f
+                            ThemeTile(tl.label, if (tl.key == "runtime") fmtTime(v) else fmt(v, tl.dec), tl.unit, Modifier.fillMaxWidth().height(itemH - 8.dp),
+                                f = if (tl.hi > tl.lo) (v - tl.lo) / (tl.hi - tl.lo) else null, hot = v >= tl.warn,
+                                note = peaks[tl.key]?.takeIf { tl.hi > tl.lo && cols <= 4 }?.let { "max " + fmt(it, tl.dec) } ?: "")
+                        }
+                        else if (styleSel == 0) TileView(tl, valueOf(obd, tl.key) ?: 0f, peaks[tl.key], digital)
                         else StyledObdTile(tl, valueOf(obd, tl.key) ?: 0f, styleSel - 1, itemH)
                     }
                 }
@@ -283,6 +296,29 @@ private fun TelemetryBody(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit, dig
     }
 }
 
+// Đầu trang OBD của bốn giao diện mới: vòng tua lớn, dãy ô cấp số theo hộp số của xe
+@Composable
+private fun HudObdHead(rpm: Int?, gear: Int?, peak: Float?, reset: () -> Unit) {
+    val t = LocalTheme.current
+    Row(Modifier.fillMaxWidth().clickable(onClick = reset), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(166.dp)) {
+            Text(rpm?.toString() ?: "----", color = t.ink, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = t.numWeight, fontStyle = t.slant)
+            Text("VÒNG/PHÚT" + (peak?.let { "  max " + it.toInt() } ?: ""), color = t.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f)) {
+            Text("CẤP SỐ", color = t.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, modifier = Modifier.padding(bottom = 4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (g in 1..Vehicles.current.gearCount) {
+                    val on = g == gear
+                    Box(Modifier.weight(1f).height(36.dp).themeSurface(t, if (on) t.accent else t.panel, if (on) null else t.line2, 0.8f), contentAlignment = Alignment.Center) {
+                        Text("$g", color = if (on) t.onAccent else t.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PickBtn(text: String, onClick: () -> Unit) {
     val t = LocalTheme.current
@@ -298,13 +334,14 @@ private fun ShiftBar(rpm: Int) {
     val blue = t.accent2
     val orange = t.accent
     val red = Color(0xFFE8383D)
-    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+    val redFrom = Vehicles.current.rpmRed.toFloat() / Vehicles.current.barMax
+    Canvas(Modifier.fillMaxWidth().height(if (t.isHud) 11.dp else 14.dp)) {
         val n = 36
         val gap = 3.dp.toPx()
         val w = (size.width - gap * (n - 1)) / n
         val lit = (rpm.toFloat() / Vehicles.current.barMax.toFloat() * n).toInt().coerceIn(0, n)
         for (i in 0 until n) {
-            val col = if (i >= lit) off else orange   // cùng màu với chữ số vòng tua
+            val col = if (t.isHud && i >= n * redFrom) red.copy(alpha = if (i < lit) 1f else 0.16f) else if (i >= lit) off else orange   // cùng màu với chữ số vòng tua
             drawRoundRect(col, Offset(i * (w + gap), 0f), Size(w, size.height), CornerRadius(2.dp.toPx()))
         }
     }
