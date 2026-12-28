@@ -47,6 +47,12 @@ data class UiPrefs(
     val autoStart: Boolean = true,
     val trafficAlert: Boolean = true,   // cảnh báo giới hạn tốc độ / camera
     val alertSound: Boolean = true,     // âm báo khi cảnh báo
+    val speedDebug: Boolean = false,    // hiện thông tin ghép đường để thử nghiệm
+    val goongSpeed: Boolean = false,    // hỏi Goong Speed Limit API khi OSM thiếu (dùng goongApiKey, có thể tính phí)
+    val goongDaily: Int = 100,          // ngân sách request mỗi ngày
+    val goongMonthly: Int = 1000,       // ngân sách request mỗi tháng
+    val goongRps: Int = 1,              // tối đa request mỗi giây
+    val goongFirst: Boolean = true,     // khi khác OSM thì hiện số của Goong
     val pageOrder: String = "home,map,music,telemetry,apps",  // thứ tự các trang khi vuốt
     val obdTiles: String = "",         // thông số hiển thị ở trang theo dõi OBD: rỗng = mặc định, "-" = không hiện gì, hoặc danh sách khoá
     val loadSource: Int = 0,            // nguồn thanh engine load: 0 tự động, 1 tính toán, 2 chân ga, 3 mô-men
@@ -129,6 +135,12 @@ fun loadPrefs(c: Context): UiPrefs {
         autoStart = s.getBoolean("autoStart", d.autoStart),
         trafficAlert = s.getBoolean("trafficAlert", d.trafficAlert),
         alertSound = s.getBoolean("alertSound", d.alertSound),
+        speedDebug = s.getBoolean("speedDebug", d.speedDebug),
+        goongSpeed = s.getBoolean("goongSpeed", d.goongSpeed),
+        goongDaily = s.getInt("goongDaily", d.goongDaily),
+        goongMonthly = s.getInt("goongMonthly", d.goongMonthly),
+        goongRps = s.getInt("goongRps", d.goongRps),
+        goongFirst = s.getBoolean("goongFirst", d.goongFirst),
         mapStyle = s.getInt("mapStyle", d.mapStyle),
         mapHeadingUp = s.getBoolean("mapHeadingUp", d.mapHeadingUp),
         pageOrder = (s.getString("pageOrder", null) ?: d.pageOrder).let { if (it == "home,telemetry,apps,map,music" || it == "home,apps,map,music,telemetry") d.pageOrder else it },  // thứ tự mặc định cũ -> mặc định mới
@@ -190,7 +202,7 @@ fun savePrefs(c: Context, p: UiPrefs) {
         .putInt("cardStyle", p.cardStyle).putInt("dim", p.dim).putInt("obdSource", p.obdSource)
         .putBoolean("hideBar", p.hideBar).putBoolean("whiteIcons", p.whiteIcons).putBoolean("navaraIcons", p.navaraIcons)
         .putBoolean("titleBar", p.titleBar).putBoolean("autoStart", p.autoStart)
-        .putBoolean("trafficAlert", p.trafficAlert).putBoolean("alertSound", p.alertSound).putInt("mapStyle", p.mapStyle).putBoolean("mapHeadingUp", p.mapHeadingUp).putInt("mapMarker", p.mapMarker)
+        .putBoolean("trafficAlert", p.trafficAlert).putBoolean("alertSound", p.alertSound).putBoolean("speedDebug", p.speedDebug).putBoolean("goongSpeed", p.goongSpeed).putInt("goongDaily", p.goongDaily).putInt("goongMonthly", p.goongMonthly).putInt("goongRps", p.goongRps).putBoolean("goongFirst", p.goongFirst).putInt("mapStyle", p.mapStyle).putBoolean("mapHeadingUp", p.mapHeadingUp).putInt("mapMarker", p.mapMarker)
         .putString("pageOrder", p.pageOrder).putInt("loadSource", p.loadSource).putString("obdTiles", p.obdTiles)
         .putInt("mapEngine", p.mapEngine).putString("mapTilerKey", p.mapTilerKey).putInt("gearTrim", p.gearTrim)
         .putInt("skin", p.skin).putInt("mapTheme", p.mapTheme).putBoolean("mapTilt", p.mapTilt).putInt("homeLayout", p.homeLayout).putBoolean("navVoice", p.navVoice).putBoolean("iconBlue", p.iconBlue).putString("vehicle", p.vehicle).putInt("carPhoto", p.carPhoto).putInt("homeText", p.homeText).putInt("homeLine", p.homeLine).putInt("homeGear", p.homeGear).putString("googleKey", p.googleKey).putBoolean("mapTraffic", p.mapTraffic).putString("goongMapKey", p.goongMapKey).putString("goongApiKey", p.goongApiKey).putBoolean("goongRoute", p.goongRoute).putInt("glass", p.glass).putInt("frameShape", p.frameShape).putString("homeOffsets", p.homeOffsets)

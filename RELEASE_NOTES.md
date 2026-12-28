@@ -1,3 +1,12 @@
+### 0.38
+- **Giới hạn tốc độ làm lại:** ghép vị trí vào đúng đoạn đường và chiều xe đang đi; bỏ cách lấy giá trị lớn nhất quanh vị trí (nguyên nhân chính gây cảnh báo sai).
+- **Chạy offline:** dữ liệu đường OpenStreetMap được tải theo ô khi có mạng và lưu trong máy; có nút "Tải quanh đây" trong Cài đặt > Bản đồ.
+- **Chỉ cảnh báo khi đủ tin cậy:** biển đỏ khi tin cậy cao, số xám có "?" khi vừa hoặc thấp; chỉ mức vừa và cao mới kêu; chưa có dữ liệu hiện "?".
+- Nhiều đường chưa có giới hạn trong OpenStreetMap, nhất là ngõ và phố nhỏ: khi đó app hiện "?" thay vì đoán.
+- **Goong (tuỳ chọn, mặc định tắt):** bổ sung khi OpenStreetMap thiếu, có ngân sách lượt gọi. Chưa thử với khoá thật.
+- GOFA chưa công bố API giới hạn tốc độ nên chưa tích hợp.
+- Kiểm tra: 183 unit test đạt; trên emulator đã xem ghép đường, vượt 60 km/h, chạy khi tắt mạng và Goong với máy chủ giả. **Chưa xác nhận trên xe.**
+
 ### 0.37
 - **Trang Bản đồ thoáng hơn:** tìm đường, nút + / − và khoá bản đồ được ẩn đi. Chạm lên bản đồ để hiện; chạm lần nữa hoặc sau 6 giây không dùng thì tự ẩn (đang mở khoá thì không ẩn).
 - Nút luôn hiện nằm ở hai góc dưới: tiếng chỉ đường bên trái; sáng/tối và mở ứng dụng bản đồ bên phải.

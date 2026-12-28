@@ -1,3 +1,18 @@
+# Báo cáo kiểm thử (0.38)
+
+| Hạng mục 0.38 | Kết quả |
+|---|---|
+| Unit test JVM (141 cũ + 42 cho giới hạn tốc độ, Goong, âm báo) | PASS 183/183 |
+| Build Debug, build Release (R8, chưa ký) | PASS |
+| Emulator, dữ liệu OSM thật: biển 60, nháy đỏ và log tiếng kêu khi 75 km/h, offline, ngoài vùng tải, tắt định vị, thống kê, xuất log | PASS |
+| Goong với máy chủ giả (thành công, khác OSM, 500, timeout, 403) | PASS (mock) |
+| Ký bằng khoá phát hành, chứng chỉ khớp các bản đã phát hành | PASS |
+| Goong API thật; nghe âm báo; chạy thử bản release; GOFA; trên xe | NOT TESTED |
+
+Chi tiết: `docs/speed-limit/REPORT.md`.
+Quy trình thử trên xe: `docs/speed-limit/FIELD_TEST.md`.
+Phần dưới là kết quả của các bản trước, vẫn áp dụng cho các mục không nêu ở trên.
+
 # Báo cáo kiểm thử (0.37)
 
 | Hạng mục 0.37 | Kết quả |

@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -100,6 +101,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -346,6 +348,10 @@ fun Root(applyBars: (Boolean) -> Unit) {
     }
     LaunchedEffect(Unit) { VehicleMonitor.run(ctx) }
     LaunchedEffect(prefs.trafficAlert) { TrafficAlert.enabled = prefs.trafficAlert }
+    LaunchedEffect(prefs.speedDebug) { TrafficAlert.logging = prefs.speedDebug }
+    LaunchedEffect(prefs.goongSpeed, prefs.goongApiKey, prefs.goongDaily, prefs.goongMonthly, prefs.goongRps, prefs.goongFirst) {
+        TrafficAlert.configureGoong(GoongConfig(prefs.goongSpeed, prefs.goongApiKey.trim(), prefs.goongDaily, prefs.goongMonthly, prefs.goongRps, prefs.goongFirst))
+    }
     // Hồ sơ xe: gán ngay trong lúc dựng giao diện để mọi trang đọc cùng một hồ sơ; lớp OBD đổi bảng tỉ số hộp số
     remember { Profiles.init(ctx); true }
     val profVer by Profiles.version.collectAsState()   // đọc để dựng lại khi hồ sơ người dùng đổi
@@ -467,9 +473,15 @@ fun LauncherApp(update: (UiPrefs) -> Unit, openSettings: () -> Unit, openDialer:
     val tr by TrafficAlert.state.collectAsState()
     val gp = rememberGps()
     val spdNow = if (obd.status == ObdManager.OK) obd.speed else gp.kmh
-    val overNow = t.p.trafficAlert && overLimit(spdNow, tr.limit)
-    LaunchedEffect(overNow, t.p.alertSound) {
-        while (overNow && t.p.alertSound) { TrafficAlert.beep(); delay(8000) }
+    val speedNow by rememberUpdatedState(spdNow)
+    val limitNow by rememberUpdatedState(if (t.p.trafficAlert) tr.speed.alertLimit else null)
+    val soundNow by rememberUpdatedState(t.p.alertSound)
+    LaunchedEffect(Unit) {
+        val alert = OverspeedAlert()
+        while (true) {
+            if (alert.update(speedNow, limitNow, soundNow, android.os.SystemClock.elapsedRealtime())) TrafficAlert.beep()
+            delay(500)
+        }
     }
     LaunchedEffect(tr.poi, t.p.alertSound) {
         if (tr.poi != null && t.p.trafficAlert && t.p.alertSound) TrafficAlert.beep()
@@ -893,8 +905,7 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
     val spd = if (obd.status == ObdManager.OK) obd.speed else g.kmh
     val tr by TrafficAlert.state.collectAsState()
     val on = t.p.trafficAlert
-    val lim = if (on) tr.limit else null
-    val over = overLimit(spd, lim)
+    val over = on && overLimit(spd, tr.speed.alertLimit)
     var flash by remember { mutableStateOf(false) }
     LaunchedEffect(over) {
         flash = false
@@ -990,7 +1001,14 @@ fun MapPage(obd: ObdData, nav: Nav, update: (UiPrefs) -> Unit) {
                         .clickable { open(ctx, Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
                 ) { Text("GPS tắt – chạm để bật", color = ovInk, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
-            if (lim != null) SpeedSign(lim, flash, Modifier.align(Alignment.TopEnd).padding(10.dp))
+            if (on) SpeedSign(tr.speed, flash, Modifier.align(Alignment.TopEnd).padding(10.dp))
+            if (on && t.p.speedDebug && tr.debug.isNotEmpty()) {
+                Text(tr.debug + "\n[chạm để đánh dấu ghép sai]", color = Color.White, fontSize = 11.sp, lineHeight = 14.sp,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 72.dp).widthIn(max = 460.dp)
+                        .background(Color(0xD911141C)).clickable {
+                            android.widget.Toast.makeText(ctx, if (TrafficAlert.markMatchError()) "Đã đánh dấu" else "Chưa có gì để đánh dấu", android.widget.Toast.LENGTH_SHORT).show()
+                        }.padding(6.dp))
+            }
             // Đang mở khoá: nút lớn có chữ ở giữa đáy, bấm là khoá lại và bản đồ bám theo xe
             val recenterBottom = if (naviOk && ns.route != null) 76.dp else 10.dp
             if (free) {

@@ -721,9 +721,41 @@ fun SettingsScreen(
                     )
                 }
 
+                val rd by TrafficAlert.data.collectAsState()
+                val gs by TrafficAlert.goongStatus.collectAsState()
+                var logNote by remember { mutableStateOf("") }
                 if (sec == 3) Group("Cảnh báo giao thông") {
                     tg("Cảnh báo giới hạn tốc độ và camera", p.trafficAlert) { onChange(p.copy(trafficAlert = it)) }
                     tg("Âm báo khi cảnh báo", p.alertSound) { onChange(p.copy(alertSound = it)) }
+                    line("Dữ liệu tốc độ offline: " + rd.cells + " ô, " + (rd.bytes / 1024 / 1024) + " MB") {
+                        Btn("Tải quanh đây") { TrafficAlert.downloadAround() }
+                    }
+                    if (rd.message.isNotEmpty()) note(rd.message)
+                    note("Dữ liệu © OpenStreetMap (ODbL), tự tải khi có mạng và lưu trong máy. Chỉ để tham khảo, luôn theo biển báo thực tế.")
+                    line("Độ phủ dữ liệu đã tải") { Btn("Thống kê") { TrafficAlert.coverageReport() } }
+                    if (rd.stats.isNotEmpty()) note(rd.stats)
+                    tg("Hiện thông tin ghép đường và ghi nhật ký (thử nghiệm)", p.speedDebug) { onChange(p.copy(speedDebug = it)) }
+                    line("Nhật ký ghép đường") { Btn("Xuất") { logNote = TrafficAlert.exportLog() } }
+                    if (logNote.isNotEmpty()) note(logNote)
+                    tg("Bổ sung bằng Goong khi OSM thiếu (có thể tính phí)", p.goongSpeed) { onChange(p.copy(goongSpeed = it)) }
+                    note(
+                        "Dùng chung \"Khoá API Goong\" ở mục Bản đồ. Tài khoản phải được Goong cho dùng Speed Limit API. " +
+                            "Khi bật, vị trí và hướng xe được gửi tới Goong. Tính năng chưa được thử với khoá thật."
+                    )
+                    if (p.goongSpeed) {
+                        if (p.goongApiKey.isBlank()) note("Chưa nhập khoá API Goong nên chưa gọi.")
+                        val daily = listOf(50, 100, 300, 1000)
+                        choice("Ngân sách mỗi ngày", daily.map { it.toString() }, daily.indexOf(p.goongDaily)) { onChange(p.copy(goongDaily = daily[it])) }
+                        val monthly = listOf(1000, 5000, 10000, 30000)
+                        choice("Ngân sách mỗi tháng", monthly.map { it.toString() }, monthly.indexOf(p.goongMonthly)) { onChange(p.copy(goongMonthly = monthly[it])) }
+                        val rps = listOf(1, 2, 5)
+                        choice("Tối đa mỗi giây", rps.map { it.toString() }, rps.indexOf(p.goongRps)) { onChange(p.copy(goongRps = rps[it])) }
+                        choice("Khi khác OSM, hiện số của", listOf("Goong", "OSM"), if (p.goongFirst) 0 else 1) { onChange(p.copy(goongFirst = it == 0)) }
+                        line("Đã gọi: hôm nay " + gs.today + "/" + p.goongDaily + ", tháng " + gs.month + "/" + p.goongMonthly + ", tổng " + gs.total) {
+                            Btn("Hỏi lại đường này") { TrafficAlert.refreshGoongNow() }
+                        }
+                        if (gs.message.isNotEmpty()) note(gs.message)
+                    }
                 }
 
                 if (sec == 4) Group("Âm thanh") {
