@@ -8,12 +8,28 @@ Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho
 
 ## Hình ảnh minh hoạ
 
-Ảnh bản đồ chụp từ bản 0.37, các ảnh còn lại từ bản 0.36, trên máy ảo Android (800×480 dp). Số liệu xe và bài hát là **dữ liệu minh hoạ**, không phải số đo trên xe. Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
+Chụp trên máy ảo Android (800×480 dp). Số liệu xe là **dữ liệu minh hoạ**, không phải số đo trên xe.
 
-| Trang chủ | Thông số OBD |
+### Năm giao diện (bản 0.39)
+
+| Giao diện | Trang chủ | Thông số OBD |
+|---|---|---|
+| **Clock Classic** | ![Clock Classic, trang chủ](docs/screenshots/theme-classic.jpg) | ![Clock Classic, trang OBD](docs/screenshots/theme-classic-obd.jpg) |
+| **SU-35** | ![SU-35, trang chủ](docs/screenshots/theme-su35.jpg) | ![SU-35, trang OBD](docs/screenshots/theme-su35-obd.jpg) |
+| **Orange** | ![Orange, trang chủ](docs/screenshots/theme-orange.jpg) | ![Orange, trang OBD](docs/screenshots/theme-orange-obd.jpg) |
+| **Cyber** | ![Cyber, trang chủ](docs/screenshots/theme-cyber.jpg) | ![Cyber, trang OBD](docs/screenshots/theme-cyber-obd.jpg) |
+| **Clock Premium** | ![Clock Premium, trang chủ](docs/screenshots/theme-premium.jpg) | ![Clock Premium, trang OBD](docs/screenshots/theme-premium-obd.jpg) |
+
+Chọn giao diện trong **Cài đặt > Giao diện > Đổi giao diện**:
+
+![Màn hình chọn giao diện](docs/screenshots/theme-picker.jpg)
+
+### Bản đồ, nhạc và cài đặt (ảnh từ bản 0.36 và 0.37)
+
+Ảnh bản đồ dùng dữ liệu thử của [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors); khi dùng khoá MapTiler hoặc Goong, bản đồ có thể khác đôi chút.
+
+| Bản đồ ban ngày (nút được ẩn) | Bản đồ ban đêm (chạm để hiện nút) |
 |---|---|
-| ![Trang chủ](docs/screenshots/home.jpg) | ![Thông số OBD](docs/screenshots/obd.jpg) |
-| **Bản đồ ban ngày (nút được ẩn)** | **Bản đồ ban đêm (chạm để hiện nút)** |
 | ![Bản đồ ban ngày](docs/screenshots/map-day.jpg) | ![Bản đồ ban đêm](docs/screenshots/map-night.jpg) |
 | **Phát nhạc** | **Cài đặt** |
 | ![Phát nhạc](docs/screenshots/music.jpg) | ![Cài đặt](docs/screenshots/settings.jpg) |
@@ -22,14 +38,14 @@ Launcher Android dành cho màn hình đầu máy trên ô tô (thiết kế cho
 
 - **Hồ sơ xe:** chọn dòng xe để tự đổi giao diện, ảnh xe, thông số OBD và PID, bảng tỉ số hộp số. Có Nissan Navara 2023 VL, Honda Accord 2015 Thái Lan và hai hồ sơ chung.
 - **Trang chủ:** hình xe ở giữa, 2 đến 10 ô thông số OBD (mặc định 6), thanh trên cùng (giờ, thời tiết, hướng đi, nhạc đang phát) và cấp số ước lượng. Chọn được thông số, kiểu hiển thị (số, kim, cung, thanh, số điện tử, đồ thị), cỡ và vị trí từng ô.
-- **Giao diện:** bộ **Đồng hồ** và ba bộ HUD toàn màn hình **SU-35**, **Orange**, **Cyber**; chỉnh cỡ chữ, biểu tượng, hình nền, hình khung, thứ tự trang; hai cỡ màn hình 800×480 và 1280×720.
+- **Giao diện:** năm bộ **Clock Classic**, **SU-35**, **Orange**, **Cyber**, **Clock Premium**; chỉnh cỡ chữ, biểu tượng, hình nền, hình khung, thứ tự trang; hai cỡ màn hình 800×480 và 1280×720.
 - **OBD:** nối trực tiếp adapter ELM327 (Bluetooth thường hoặc BLE), hoặc nhận dữ liệu từ Torque Pro. Dữ liệu cũ được hiện là "--" thay vì giữ số cũ.
 - **Trang thông số OBD:** lưới các thông số xe trả về, giá trị đỉnh, thanh báo sang số.
 - **Máy tính hành trình:** quãng đường, thời gian lái, tốc độ trung bình và lớn nhất, lịch sử chuyến.
 - **Sức khoẻ xe và cảnh báo:** trạng thái kết nối, điện áp, nhiệt độ, độ mới của dữ liệu; cảnh báo xe theo dữ liệu đo thật; đọc mã lỗi OBD-II (không xoá mã, không gửi lệnh điều khiển xe).
 - **TPMS:** đọc cảm biến áp suất lốp Bluetooth mua ngoài (họ TPMS1_…TPMS4_), cảnh báo khi ngoài ngưỡng.
 - **Bản đồ:** MapLibre + MapTiler, MapLibre + Goong, Google Maps hoặc OSM đơn giản. Với MapLibre + MapTiler hoặc Goong: bảng màu ngày / đêm, nghiêng 3D (mặc định), xoay theo hướng xe.
-- **Điều khiển bản đồ:** bình thường chỉ hiện nút tiếng chỉ đường (trái), sáng/tối và mở ứng dụng bản đồ (phải). Chạm lên bản đồ để hiện tìm đường, phóng to / thu nhỏ và khoá; sau 6 giây không dùng thì tự ẩn. Mở khoá để kéo bản đồ, bấm **Về vị trí xe** để bám theo xe lại.
+- **Điều khiển bản đồ:** thanh dock và các nút được ẩn để bản đồ phủ hết màn hình. Chạm lên bản đồ để hiện; sau 6 giây không dùng thì tự ẩn. Có tuỳ chọn luôn hiện dock trong Cài đặt > Bản đồ. Mở khoá để kéo bản đồ, bấm **Về vị trí xe** để bám theo xe lại.
 - **Dẫn đường:** tìm địa điểm (dán được địa chỉ hoặc liên kết Google Maps), vẽ tuyến, chỉ dẫn rẽ và giọng nói tiếng Việt, tự tính lại đường; cảnh báo giới hạn tốc độ (ghép đúng đoạn đường, dữ liệu OpenStreetMap lưu trong máy, không đủ tin cậy thì không kêu) và camera.
 - **Nhạc:** tên bài, ảnh bìa, thông số file, điều khiển trình phát đang chạy; lối tắt tới cài đặt âm thanh của Android.
 - **Điện thoại và ứng dụng:** trang gọi điện (danh bạ, cuộc gọi gần đây) và trang danh sách ứng dụng.
